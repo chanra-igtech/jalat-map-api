@@ -11,10 +11,7 @@ import {
 import { createHash } from 'crypto';
 import { promises as fs } from 'fs';
 import Redis from 'ioredis';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'path';
-
-import { ENTITIES } from '@entities';
 
 import { CONFIG, CommonEnv } from './config';
 import { AppError, ErrorCode } from './errors';
@@ -128,35 +125,13 @@ class Shutdown implements OnApplicationShutdown {
   }
 }
 
-/** Config, Postgres (TypeORM), Redis, cache and dataset access, shared by every module of an app. */
+/** Config, Redis, cache and dataset access (Postgres is lib/typeorm), shared by every module of an app. */
 @Global()
 @Module({})
 export class InfraModule {
   static forRoot(config: CommonEnv): DynamicModule {
     return {
       module: InfraModule,
-      imports: [
-        // Postgres through TypeORM (entities in src/entities). Raw SQL (PostGIS functions) goes
-        // through DataSource.query on the same pool. The schemas belong to their owners
-        // (pipeline SQL, ApiKeyRepository.ensureSchema), so TypeORM never synchronizes.
-        TypeOrmModule.forRoot({
-          type: 'postgres',
-          url: config.DATABASE_URL,
-          entities: ENTITIES,
-          synchronize: false,
-          migrationsRun: false,
-          logging: ['error'],
-          applicationName: 'jalat-map-api',
-          retryAttempts: 10,
-          retryDelay: 3_000,
-          extra: {
-            max: 10,
-            idleTimeoutMillis: 30_000,
-            connectionTimeoutMillis: 3_000,
-            statement_timeout: 5_000
-          }
-        })
-      ],
       providers: [
         { provide: CONFIG, useValue: config },
         {

@@ -10,6 +10,7 @@ module.exports = {
     '^@api/(.*)$': '<rootDir>/src/api/$1',
     '^@common$': '<rootDir>/src/common',
     '^@entities$': '<rootDir>/src/entities',
+    '^@lib/(.*)$': '<rootDir>/src/lib/$1',
     '^@repositories$': '<rootDir>/src/repositories'
   }
 };

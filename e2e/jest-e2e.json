@@ -20,6 +20,7 @@
     "^@api/(.*)$": "<rootDir>/src/api/$1",
     "^@common$": "<rootDir>/src/common",
     "^@entities$": "<rootDir>/src/entities",
-    "^@repositories$": "<rootDir>/src/repositories"
+    "^@repositories$": "<rootDir>/src/repositories",
+    "^@lib/(.*)$": "<rootDir>/src/lib/$1"
   }
 }

@@ -28,7 +28,7 @@ Every feature with a controller has the same four files, in `src/api/<feature>/`
 
 Database and Redis access lives in `src/repositories/`, and the tables are TypeORM entities in `src/entities/`, the same as in Jalat-Order-Service.
 
-Import across folders with the path aliases (also as in Order): `@api/<feature>/...`, `@common`, `@entities`, `@repositories`. Inside one feature folder, or inside `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
+Import across folders with the path aliases (also as in Order): `@api/<feature>/...`, `@common`, `@entities`, `@lib/<name>`, `@repositories`. Inside one feature folder, or inside `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
 
 ```
 src/
@@ -46,6 +46,9 @@ src/
     api-keys/                            admin: /admin/v1/api-keys
     datasets/                            admin: /admin/v1/datasets, /pipeline/history
     examples/                            real responses shown as Swagger examples
+  lib/
+    typeorm/                             TypeOrmModule (global): the Postgres connection (typeorm.service.ts holds
+                                         the options) and a Repository<Entity> for every entity
   entities/                              TypeORM entities, one per table, exported by index.ts (ENTITIES)
     api-key.entity.ts                    api.keys (owned here; created by ApiKeyRepository.ensureSchema)
     admin-unit.entity.ts                 admin.units (read-only; created by the pipeline)
@@ -107,7 +110,7 @@ To try a change quickly, rebuild with the `docker compose ... up -d --build gate
   2. Import the module in `gateway.module.ts` (public) or `admin.module.ts` (internal).
   3. If it reads the database, add a repository in `src/repositories/` (the class only; its types go in `interfaces/<name>.interface.ts`), register it in `repositories.module.ts` and export it from `index.ts`.
 - **New table.**
-  1. Add `src/entities/<name>.entity.ts` (`@Entity({ schema, name })`, snake_case columns mapped to camelCase properties with `name:`) and list it in `ENTITIES` in `src/entities/index.ts`.
+  1. Add `src/entities/<name>.entity.ts` (`@Entity({ schema, name })`, snake_case columns mapped to camelCase properties with `name:`) and list it in `ENTITIES` in `src/entities/index.ts`. `lib/typeorm` registers everything in `ENTITIES`, so its repository can be injected anywhere.
   2. TypeORM never creates or changes tables (`synchronize: false`). Create the table in the SQL of whoever owns it: the pipeline (`jalat-map-config/pipeline/sql/`) or, for API-owned tables, a schema constant run at admin start-up, like `API_KEYS_SCHEMA`.
   3. Use the entity's repository (`@InjectRepository(XEntity)`) for plain reads and writes. PostGIS functions and lateral joins stay raw SQL through `DataSource.query`.
 - **New setting.**
