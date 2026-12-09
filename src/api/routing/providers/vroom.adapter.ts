@@ -1,7 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 
-import { AppError, ErrorCode } from '../../../common/errors';
-import { Upstream, UpstreamHttpError } from '../../../common/upstream';
+import { AppError, ErrorCode, Upstream, UpstreamHttpError } from '@common';
 import { OptimizationInput, OptimizationOutput, OptimizationProvider } from './routing.provider';
 
 interface VroomStep {

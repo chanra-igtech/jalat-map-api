@@ -1,15 +1,14 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import Redis from 'ioredis';
-import { Pool } from 'pg';
+import { DataSource } from 'typeorm';
 
-import { ApiKeysModule } from '../api-keys/api-keys.module';
-import { DatasetsModule } from '../datasets/datasets.module';
-import { Probe } from '../health/health.dto';
-import { HealthModule } from '../health/health.module';
-import { AdminTokenGuard } from '../auth/admin-token.guard';
-import { AdminEnv } from '../../common/config';
-import { DatasetService, InfraModule, PG_POOL, REDIS } from '../../common/infra';
+import { ApiKeysModule } from '@api/api-keys/api-keys.module';
+import { DatasetsModule } from '@api/datasets/datasets.module';
+import { Probe } from '@api/health/health.dto';
+import { HealthModule } from '@api/health/health.module';
+import { AdminTokenGuard } from '@api/auth/admin-token.guard';
+import { AdminEnv, DatasetService, InfraModule, REDIS } from '@common';
 
 /** map-admin-service: internal network only. API keys, datasets, pipeline history. */
 @Module({})
@@ -22,9 +21,9 @@ export class AdminModule {
         ApiKeysModule,
         DatasetsModule,
         HealthModule.register({
-          inject: [PG_POOL, REDIS, DatasetService],
-          useFactory: (pool: Pool, redis: Redis, dataset: DatasetService): Probe[] => [
-            { key: 'database', check: async () => void (await pool.query('SELECT 1 FROM api.keys LIMIT 1')) },
+          inject: [DataSource, REDIS, DatasetService],
+          useFactory: (db: DataSource, redis: Redis, dataset: DatasetService): Probe[] => [
+            { key: 'database', check: async () => void (await db.query('SELECT 1 FROM api.keys LIMIT 1')) },
             { key: 'redis', check: async () => void (await redis.ping()) },
             { key: 'dataset', check: async () => ({ version: (await dataset.manifest()).version }) }
           ]

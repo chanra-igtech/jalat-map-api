@@ -1,8 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { Manifest } from '../src/common/infra';
-import { Upstream } from '../src/common/upstream';
+import { Manifest, Upstream } from '@common';
 
 export const fixture = <T = any>(name: string): T => JSON.parse(readFileSync(join(__dirname, 'fixtures', name), 'utf8'));
 

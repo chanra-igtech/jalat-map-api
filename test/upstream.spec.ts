@@ -1,4 +1,4 @@
-import { CircuitBreaker, Upstream, UpstreamHttpError } from '../src/common/upstream';
+import { CircuitBreaker, Upstream, UpstreamHttpError } from '@common';
 import { fakeFetch } from './helpers';
 
 describe('CircuitBreaker', () => {

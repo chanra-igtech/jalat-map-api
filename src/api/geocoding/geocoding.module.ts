@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
 
-import { CONFIG, GatewayEnv } from '../../common/config';
-import { Upstream } from '../../common/upstream';
-import { RepositoriesModule } from '../../repositories/repositories.module';
+import { CONFIG, GatewayEnv, Upstream } from '@common';
+import { RepositoriesModule } from '@repositories';
 import { GeocodingController } from './geocoding.controller';
 import { GeocodingService } from './geocoding.service';
 import { GEOCODING_PROVIDER } from './providers/geocoding.provider';

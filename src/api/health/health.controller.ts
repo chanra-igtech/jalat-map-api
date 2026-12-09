@@ -2,8 +2,7 @@ import { Controller, Get, Header } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { HealthCheck } from '@nestjs/terminus';
 
-import { RawResponse } from '../../common/envelope';
-import { registry } from '../../common/observability';
+import { RawResponse, registry } from '@common';
 import { HealthService } from './health.service';
 
 /**

@@ -4,5 +4,12 @@ module.exports = {
   roots: ['<rootDir>/src', '<rootDir>/test'],
   testMatch: ['**/*.spec.ts'],
   transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.json' }] },
-  moduleFileExtensions: ['ts', 'js', 'json']
+  moduleFileExtensions: ['ts', 'js', 'json'],
+  // Path aliases: keep in step with tsconfig.json "paths".
+  moduleNameMapper: {
+    '^@api/(.*)$': '<rootDir>/src/api/$1',
+    '^@common$': '<rootDir>/src/common',
+    '^@entities$': '<rootDir>/src/entities',
+    '^@repositories$': '<rootDir>/src/repositories'
+  }
 };

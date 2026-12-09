@@ -1,8 +1,25 @@
 {
   "testEnvironment": "node",
   "rootDir": "..",
-  "roots": ["<rootDir>/e2e"],
-  "testMatch": ["**/*.e2e-spec.ts"],
-  "transform": { "^.+\\.ts$": ["ts-jest", { "tsconfig": "tsconfig.json" }] },
-  "testTimeout": 60000
+  "roots": [
+    "<rootDir>/e2e"
+  ],
+  "testMatch": [
+    "**/*.e2e-spec.ts"
+  ],
+  "transform": {
+    "^.+\\.ts$": [
+      "ts-jest",
+      {
+        "tsconfig": "tsconfig.json"
+      }
+    ]
+  },
+  "testTimeout": 60000,
+  "moduleNameMapper": {
+    "^@api/(.*)$": "<rootDir>/src/api/$1",
+    "^@common$": "<rootDir>/src/common",
+    "^@entities$": "<rootDir>/src/entities",
+    "^@repositories$": "<rootDir>/src/repositories"
+  }
 }

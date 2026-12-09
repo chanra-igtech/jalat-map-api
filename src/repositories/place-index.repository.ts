@@ -1,31 +1,53 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Injectable } from '@nestjs/common';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 
-import { AdminLookupRow } from '../api/geocoding/normalizer/address-normalizer';
-import { LatLon } from '../common/geo';
-import { PG_POOL } from '../common/infra';
+import { AdminLookupRow } from '@api/geocoding/normalizer/address-normalizer';
+import { LatLon } from '@common';
+import { AdminUnitEntity, IndexInfoEntity } from '@entities';
 import * as I from './interfaces/place-index.interface';
 
 /**
  * The app database built by the pipeline (Phase 3): the name index (geocoding.suggest) and the
- * official admin boundaries (admin.lookup, COD-AB matched to OSM).
+ * official admin boundaries (admin.lookup, COD-AB matched to OSM). Plain tables are read through
+ * their entities; the PostGIS functions and lateral joins stay raw SQL (DataSource.query).
  */
 @Injectable()
 export class PlaceIndexRepository {
   private provinceList?: Promise<I.Province[]>;
 
-  constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
+  constructor(
+    @InjectDataSource() private readonly db: DataSource,
+    @InjectRepository(AdminUnitEntity) private readonly units: Repository<AdminUnitEntity>,
+    @InjectRepository(IndexInfoEntity) private readonly indexInfoRows: Repository<IndexInfoEntity>
+  ) {}
 
   /** Official provinces with their extents (static between pipeline runs; loaded once per process). */
   provinces(): Promise<I.Province[]> {
-    this.provinceList ??= this.pool
-      .query(
-        `SELECT pcode, code, name_en, name_km, unit_type, source_id,
-                ST_XMin(geom) AS x1, ST_YMin(geom) AS y1, ST_XMax(geom) AS x2, ST_YMax(geom) AS y2
-         FROM admin.units WHERE level = 1`
-      )
-      .then(r =>
-        r.rows.map(({ x1, y1, x2, y2, ...u }) => ({ ...u, level: 1, distance_m: 0, bbox: [x1, y1, x2, y2] as [number, number, number, number] }))
+    this.provinceList ??= this.units
+      .createQueryBuilder('u')
+      .select(['u.pcode', 'u.code', 'u.nameEn', 'u.nameKm', 'u.unitType', 'u.sourceId'])
+      .addSelect('ST_XMin(u.geom)', 'x1')
+      .addSelect('ST_YMin(u.geom)', 'y1')
+      .addSelect('ST_XMax(u.geom)', 'x2')
+      .addSelect('ST_YMax(u.geom)', 'y2')
+      .where('u.level = 1')
+      .getRawAndEntities()
+      .then(({ raw, entities }) =>
+        entities.map((u, i): I.Province => {
+          const { x1, y1, x2, y2 } = raw[i] as Record<'x1' | 'y1' | 'x2' | 'y2', number>;
+          return {
+            level: 1,
+            pcode: u.pcode,
+            code: u.code,
+            name_en: u.nameEn,
+            name_km: u.nameKm,
+            unit_type: u.unitType,
+            source_id: u.sourceId,
+            distance_m: 0,
+            bbox: [x1, y1, x2, y2]
+          } as I.Province;
+        })
       )
       .catch(err => {
         this.provinceList = undefined;
@@ -36,7 +58,7 @@ export class PlaceIndexRepository {
 
   /** Name-index suggestions: substring and fuzzy matches, Khmer included. */
   async suggest(query: string, limit: number, near?: LatLon): Promise<I.PlaceSuggestion[]> {
-    const { rows } = await this.pool.query<I.SuggestRow>(
+    const rows: I.SuggestRow[] = await this.db.query(
       'SELECT osm_type, osm_id, class, type, matched_name, names, lon, lat, postcode, score FROM geocoding.suggest($1, $2, $3, $4)',
       [query, limit, near?.lon ?? null, near?.lat ?? null]
     );
@@ -58,7 +80,7 @@ export class PlaceIndexRepository {
   /** admin.lookup for many points in one round trip; result[i] holds the rows for points[i]. */
   async adminLookup(points: LatLon[], toleranceM = I.ADMIN_TOLERANCE_M): Promise<AdminLookupRow[][]> {
     if (!points.length) return [];
-    const { rows } = await this.pool.query<AdminLookupRow & { i: number }>(
+    const rows: (AdminLookupRow & { i: number })[] = await this.db.query(
       `SELECT p.i, l.level, l.pcode, l.code, l.name_en, l.name_km, l.unit_type, l.source_id, l.distance_m
        FROM unnest($1::float8[], $2::float8[]) WITH ORDINALITY AS p(lon, lat, i)
        CROSS JOIN LATERAL admin.lookup(p.lon, p.lat, $3) l
@@ -77,7 +99,7 @@ export class PlaceIndexRepository {
   async unitPointsForRelations(items: I.RelationPoint[]): Promise<Map<number, LatLon>> {
     const out = new Map<number, LatLon>();
     if (!items.length) return out;
-    const { rows } = await this.pool.query<I.UnitPointRow>(
+    const rows: I.UnitPointRow[] = await this.db.query(
       `SELECT i.osm_id, ST_X(s.p) AS lon, ST_Y(s.p) AS lat
        FROM unnest($1::bigint[], $2::float8[], $3::float8[]) AS i(osm_id, lon, lat)
        JOIN LATERAL (SELECT u.geom FROM admin.units u WHERE u.osm_relation_id = i.osm_id ORDER BY u.level DESC LIMIT 1) u ON true
@@ -90,10 +112,7 @@ export class PlaceIndexRepository {
   }
 
   async indexInfo(): Promise<I.IndexInfo | null> {
-    const { rows } = await this.pool.query<I.IndexInfoRow>(
-      'SELECT built_at, nominatim_data_updated, places FROM geocoding.index_info'
-    );
-    const r = rows[0];
-    return r ? { builtAt: r.built_at.toISOString(), nominatimDataUpdated: r.nominatim_data_updated?.toISOString() ?? null, places: r.places } : null;
+    const [r] = await this.indexInfoRows.find({ take: 1 });
+    return r ? { builtAt: r.builtAt.toISOString(), nominatimDataUpdated: r.nominatimDataUpdated?.toISOString() ?? null, places: r.places } : null;
   }
 }

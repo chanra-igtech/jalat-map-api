@@ -1,25 +1,23 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import Redis from 'ioredis';
-import { Pool } from 'pg';
+import { DataSource } from 'typeorm';
 
-import { GeocodingModule } from '../geocoding/geocoding.module';
-import { GeocodingProvider, GEOCODING_PROVIDER } from '../geocoding/providers/geocoding.provider';
-import { Probe } from '../health/health.dto';
-import { HealthModule } from '../health/health.module';
-import { MapModule } from '../map/map.module';
+import { GeocodingModule } from '@api/geocoding/geocoding.module';
+import { GeocodingProvider, GEOCODING_PROVIDER } from '@api/geocoding/providers/geocoding.provider';
+import { Probe } from '@api/health/health.dto';
+import { HealthModule } from '@api/health/health.module';
+import { MapModule } from '@api/map/map.module';
 import {
   OPTIMIZATION_PROVIDER,
   OptimizationProvider,
   ROUTING_PROVIDER,
   RoutingProvider
-} from '../routing/providers/routing.provider';
-import { RoutingModule } from '../routing/routing.module';
-import { ApiKeyGuard } from '../auth/api-key.guard';
-import { CONFIG, GatewayEnv } from '../../common/config';
-import { DatasetService, InfraModule, PG_POOL, REDIS } from '../../common/infra';
-import { Upstream } from '../../common/upstream';
-import { RepositoriesModule } from '../../repositories/repositories.module';
+} from '@api/routing/providers/routing.provider';
+import { RoutingModule } from '@api/routing/routing.module';
+import { ApiKeyGuard } from '@api/auth/api-key.guard';
+import { CONFIG, GatewayEnv, DatasetService, InfraModule, REDIS, Upstream } from '@common';
+import { RepositoriesModule } from '@repositories';
 import { FreshnessMetrics } from './freshness.metrics';
 
 /**
@@ -40,9 +38,9 @@ export class GatewayModule {
         RoutingModule,
         HealthModule.register({
           imports: [GeocodingModule, RoutingModule],
-          inject: [PG_POOL, REDIS, DatasetService, GEOCODING_PROVIDER, ROUTING_PROVIDER, OPTIMIZATION_PROVIDER, CONFIG],
+          inject: [DataSource, REDIS, DatasetService, GEOCODING_PROVIDER, ROUTING_PROVIDER, OPTIMIZATION_PROVIDER, CONFIG],
           useFactory: (
-            pool: Pool,
+            db: DataSource,
             redis: Redis,
             dataset: DatasetService,
             geocoder: GeocodingProvider,
@@ -52,7 +50,7 @@ export class GatewayModule {
           ): Probe[] => {
             const martin = new Upstream('martin', cfg.MARTIN_URL, { timeoutMs: 3000 });
             return [
-              { key: 'database', check: async () => void (await pool.query('SELECT 1')) },
+              { key: 'database', check: async () => void (await db.query('SELECT 1')) },
               { key: 'redis', check: async () => void (await redis.ping()) },
               { key: 'dataset', check: async () => ({ version: (await dataset.manifest()).version }) },
               {

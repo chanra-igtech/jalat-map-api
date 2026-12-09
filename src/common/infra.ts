@@ -11,14 +11,15 @@ import {
 import { createHash } from 'crypto';
 import { promises as fs } from 'fs';
 import Redis from 'ioredis';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'path';
-import { Pool } from 'pg';
+
+import { ENTITIES } from '@entities';
 
 import { CONFIG, CommonEnv } from './config';
 import { AppError, ErrorCode } from './errors';
 import { cacheRequests } from './observability';
 
-export const PG_POOL = Symbol('PG_POOL');
 export const REDIS = Symbol('REDIS');
 
 /**
@@ -119,37 +120,45 @@ export class DatasetService {
 
 @Injectable()
 class Shutdown implements OnApplicationShutdown {
-  constructor(
-    @Inject(PG_POOL) private readonly pool: Pool,
-    @Inject(REDIS) private readonly redis: Redis
-  ) {}
+  constructor(@Inject(REDIS) private readonly redis: Redis) {}
 
+  /** TypeOrmModule closes the Postgres pool itself. */
   async onApplicationShutdown() {
-    await Promise.allSettled([this.pool.end(), this.redis.quit()]);
+    await this.redis.quit().catch(() => undefined);
   }
 }
 
-/** Config, Postgres, Redis, cache and dataset access, shared by every module of an app. */
+/** Config, Postgres (TypeORM), Redis, cache and dataset access, shared by every module of an app. */
 @Global()
 @Module({})
 export class InfraModule {
   static forRoot(config: CommonEnv): DynamicModule {
     return {
       module: InfraModule,
+      imports: [
+        // Postgres through TypeORM (entities in src/entities). Raw SQL (PostGIS functions) goes
+        // through DataSource.query on the same pool. The schemas belong to their owners
+        // (pipeline SQL, ApiKeyRepository.ensureSchema), so TypeORM never synchronizes.
+        TypeOrmModule.forRoot({
+          type: 'postgres',
+          url: config.DATABASE_URL,
+          entities: ENTITIES,
+          synchronize: false,
+          migrationsRun: false,
+          logging: ['error'],
+          applicationName: 'jalat-map-api',
+          retryAttempts: 10,
+          retryDelay: 3_000,
+          extra: {
+            max: 10,
+            idleTimeoutMillis: 30_000,
+            connectionTimeoutMillis: 3_000,
+            statement_timeout: 5_000
+          }
+        })
+      ],
       providers: [
         { provide: CONFIG, useValue: config },
-        {
-          provide: PG_POOL,
-          useFactory: () =>
-            new Pool({
-              connectionString: config.DATABASE_URL,
-              max: 10,
-              idleTimeoutMillis: 30_000,
-              connectionTimeoutMillis: 3_000,
-              statement_timeout: 5_000,
-              application_name: 'jalat-map-api'
-            })
-        },
         {
           provide: REDIS,
           useFactory: () => {
@@ -173,7 +182,7 @@ export class InfraModule {
         DatasetService,
         Shutdown
       ],
-      exports: [CONFIG, PG_POOL, REDIS, CacheService, DatasetService]
+      exports: [CONFIG, REDIS, CacheService, DatasetService]
     };
   }
 }

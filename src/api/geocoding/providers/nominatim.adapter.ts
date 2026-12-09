@@ -1,4 +1,4 @@
-import { Upstream, UpstreamHttpError } from '../../../common/upstream';
+import { Upstream, UpstreamHttpError } from '@common';
 import { OwnAddressTags } from '../normalizer/address-normalizer';
 import { GeocodingProvider, OsmType, PlaceCandidate, SearchOptions } from './geocoding.provider';
 

@@ -26,7 +26,9 @@ Every feature with a controller has the same four files, in `src/api/<feature>/`
 - `<feature>.dto.ts` for request and response shapes, validated by class-validator
 - `<feature>.module.ts` for wiring
 
-Database and Redis access lives in `src/repositories/`, the same as in Jalat-Order-Service.
+Database and Redis access lives in `src/repositories/`, and the tables are TypeORM entities in `src/entities/`, the same as in Jalat-Order-Service.
+
+Import across folders with the path aliases (also as in Order): `@api/<feature>/...`, `@common`, `@entities`, `@repositories`. Inside one feature folder, or inside `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
 
 ```
 src/
@@ -44,11 +46,15 @@ src/
     api-keys/                            admin: /admin/v1/api-keys
     datasets/                            admin: /admin/v1/datasets, /pipeline/history
     examples/                            real responses shown as Swagger examples
-  repositories/                          data access, provided by RepositoriesModule
-    api-key.repository.ts                api.keys table (+ Redis lookup cache, rate counters)
+  entities/                              TypeORM entities, one per table, exported by index.ts (ENTITIES)
+    api-key.entity.ts                    api.keys (owned here; created by ApiKeyRepository.ensureSchema)
+    admin-unit.entity.ts                 admin.units (read-only; created by the pipeline)
+    index-info.entity.ts                 geocoding.index_info (read-only; created by the pipeline)
+  repositories/                          data access, provided by RepositoriesModule (index.ts re-exports)
+    api-key.repository.ts                api.keys through TypeORM (+ Redis lookup cache, rate counters)
     place-index.repository.ts            name index and official admin boundaries built by the pipeline
-    interfaces/                          everything besides the classes: <name>.interface.ts with types, row shapes,
-                                         SQL constants and helpers (imported as `import * as I from ...`)
+    interfaces/                          everything besides the classes: <name>.interface.ts with types, raw row
+                                         shapes, SQL constants and helpers (imported as `import * as I from ...`)
   common/                                config (env validation), response envelope, error codes, upstream
                                          HTTP client with timeout + circuit breaker, Swagger, logging, metrics
 test/                                    unit tests; fixtures/ holds recorded engine responses
@@ -99,7 +105,11 @@ To try a change quickly, rebuild with the `docker compose ... up -d --build gate
 - **New feature.**
   1. Create `src/api/<feature>/` with `<feature>.controller.ts`, `.service.ts`, `.dto.ts` and `.module.ts`.
   2. Import the module in `gateway.module.ts` (public) or `admin.module.ts` (internal).
-  3. If it reads the database, add a repository in `src/repositories/` (the class only; its types go in `interfaces/<name>.interface.ts`) and register it in `repositories.module.ts`.
+  3. If it reads the database, add a repository in `src/repositories/` (the class only; its types go in `interfaces/<name>.interface.ts`), register it in `repositories.module.ts` and export it from `index.ts`.
+- **New table.**
+  1. Add `src/entities/<name>.entity.ts` (`@Entity({ schema, name })`, snake_case columns mapped to camelCase properties with `name:`) and list it in `ENTITIES` in `src/entities/index.ts`.
+  2. TypeORM never creates or changes tables (`synchronize: false`). Create the table in the SQL of whoever owns it: the pipeline (`jalat-map-config/pipeline/sql/`) or, for API-owned tables, a schema constant run at admin start-up, like `API_KEYS_SCHEMA`.
+  3. Use the entity's repository (`@InjectRepository(XEntity)`) for plain reads and writes. PostGIS functions and lateral joins stay raw SQL through `DataSource.query`.
 - **New setting.**
   1. Add it to `src/common/config.ts`, with a validation rule and a default where one makes sense.
   2. In jalat-map-config, add it to `deploy/stack.yml`, `deploy/stack.env.example` and `deploy/docker-compose.yml`, and release that first.

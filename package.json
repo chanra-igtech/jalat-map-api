@@ -8,10 +8,10 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "start:gateway": "node dist/api/gateway/main.js",
     "start:admin": "node dist/api/admin/main.js",
-    "dev:gateway": "tsc -p tsconfig.build.json && node --enable-source-maps dist/api/gateway/main.js",
+    "dev:gateway": "yarn build && node --enable-source-maps dist/api/gateway/main.js",
     "test": "jest",
     "test:e2e": "jest --config e2e/jest-e2e.json --runInBand",
     "lint": "tsc -p tsconfig.json --noEmit"
@@ -27,6 +27,7 @@
     "jest": "^30.5.2",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
+    "tsc-alias": "^1.9.12",
     "typescript": "~5.9"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
     "@nestjs/platform-express": "^11",
     "@nestjs/swagger": "^11",
     "@nestjs/terminus": "^11",
+    "@nestjs/typeorm": "^11",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "compression": "^1.8.2",
@@ -46,6 +48,7 @@
     "prom-client": "^15.1.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "typeorm": "^0.3",
     "winston": "^3.19.0"
   }
 }

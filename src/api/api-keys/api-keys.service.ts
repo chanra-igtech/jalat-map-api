@@ -1,8 +1,7 @@
 import { HttpStatus, Injectable, OnModuleInit } from '@nestjs/common';
 
-import { AppError, ErrorCode } from '../../common/errors';
-import { ApiKeyRepository } from '../../repositories/api-key.repository';
-import { ApiKeyRecord } from '../../repositories/interfaces/api-key.interface';
+import { AppError, ErrorCode } from '@common';
+import { ApiKeyRepository, ApiKeyRecord } from '@repositories';
 import { CreateApiKeyDto, UpdateApiKeyDto } from './api-keys.dto';
 
 const notFound = () => new AppError(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, 'API key not found');

@@ -2,8 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 
-import { AdminEnv, CONFIG } from '../../common/config';
-import { AppError, ErrorCode } from '../../common/errors';
+import { AdminEnv, CONFIG, AppError, ErrorCode } from '@common';
 
 const versionNotFound = () => new AppError(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, 'Version not found');
 

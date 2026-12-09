@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { CONFIG, GatewayEnv } from '../../common/config';
-import { Upstream } from '../../common/upstream';
+import { CONFIG, GatewayEnv, Upstream } from '@common';
 import { OPTIMIZATION_PROVIDER, ROUTING_PROVIDER } from './providers/routing.provider';
 import { ValhallaAdapter } from './providers/valhalla.adapter';
 import { VroomAdapter } from './providers/vroom.adapter';

@@ -3,12 +3,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
-import { ApiKeyGuard, RequireScope } from '../src/api/auth/api-key.guard';
-import { ApiKeyRepository } from '../src/repositories/api-key.repository';
-import { ApiKeyRecord } from '../src/repositories/interfaces/api-key.interface';
-import { createApp } from '../src/common/bootstrap';
-import { ApiResult } from '../src/common/envelope';
-import { LatLonDto } from '../src/common/geo';
+import { ApiKeyGuard, RequireScope } from '@api/auth/api-key.guard';
+import { ApiKeyRepository, ApiKeyRecord } from '@repositories';
+import { createApp, ApiResult, LatLonDto } from '@common';
 
 const key = (over: Partial<ApiKeyRecord>): ApiKeyRecord => ({
   id: 'k1', name: 't', prefix: 'jmk_', scopes: ['routing'], rateLimitPerMinute: 2, allowedOrigins: null,

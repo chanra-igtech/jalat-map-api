@@ -1,17 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { createHmac, randomBytes } from 'crypto';
 import Redis from 'ioredis';
-import { Pool } from 'pg';
+import { DataSource, Repository } from 'typeorm';
 
-import { CONFIG, CommonEnv } from '../common/config';
-import { PG_POOL, REDIS } from '../common/infra';
+import { CONFIG, CommonEnv, REDIS } from '@common';
+import { ApiKeyEntity } from '@entities';
 import * as I from './interfaces/api-key.interface';
 
 /** API keys in the api schema: generation, hashing, lookup (Redis-cached), rate counting, admin changes. */
 @Injectable()
 export class ApiKeyRepository {
   constructor(
-    @Inject(PG_POOL) private readonly pool: Pool,
+    @InjectRepository(ApiKeyEntity) private readonly keys: Repository<ApiKeyEntity>,
+    @InjectDataSource() private readonly db: DataSource,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(CONFIG) private readonly config: CommonEnv
   ) {}
@@ -37,8 +39,8 @@ export class ApiKeyRepository {
     } catch {
       /* Redis down: fall through to the database */
     }
-    const { rows } = await this.pool.query<I.ApiKeyRow>(`SELECT ${I.API_KEY_COLUMNS} FROM api.keys WHERE key_hash = $1`, [hash]);
-    const record = rows[0] ? I.toApiKeyRecord(rows[0]) : null;
+    const entity = await this.keys.findOneBy({ keyHash: hash });
+    const record = entity ? I.toApiKeyRecord(entity) : null;
     this.redis.set(this.cacheKey(hash), record ? JSON.stringify(record) : 'none', 'EX', I.API_KEY_CACHE_TTL_S).catch(() => undefined);
     return record;
   }
@@ -63,7 +65,7 @@ export class ApiKeyRepository {
   async touch(keyId: string): Promise<void> {
     try {
       const fresh = await this.redis.set(`apikey-touch:${keyId}`, '1', 'EX', 300, 'NX');
-      if (fresh) await this.pool.query('UPDATE api.keys SET last_used_at = now() WHERE id = $1', [keyId]);
+      if (fresh) await this.keys.update({ id: keyId }, { lastUsedAt: () => 'now()' });
     } catch {
       /* best effort */
     }
@@ -71,75 +73,66 @@ export class ApiKeyRepository {
 
   // --- admin operations -------------------------------------------------------------------
 
+  /** Creates api.keys if missing. Raw SQL: the table is owned here, and TypeORM never synchronizes. */
   async ensureSchema(): Promise<void> {
-    await this.pool.query(I.API_KEYS_SCHEMA);
+    await this.db.query(I.API_KEYS_SCHEMA);
   }
 
   async create(input: I.ApiKeyCreateInput): Promise<I.CreatedApiKey> {
     const key = ApiKeyRepository.generate();
-    const { rows } = await this.pool.query<I.ApiKeyRow>(
-      `INSERT INTO api.keys (name, prefix, key_hash, scopes, rate_limit_per_minute, allowed_origins, expires_at)
-       VALUES ($1, $2, $3, $4, coalesce($5, 600), $6, $7) RETURNING ${I.API_KEY_COLUMNS}`,
-      [
-        input.name,
-        key.slice(0, 10),
-        this.hash(key),
-        input.scopes,
-        input.rateLimitPerMinute ?? null,
-        input.allowedOrigins?.length ? input.allowedOrigins : null,
-        input.expiresAt ?? null
-      ]
-    );
-    return { key, record: I.toApiKeyRecord(rows[0]) };
+    const { identifiers } = await this.keys.insert({
+      name: input.name,
+      prefix: key.slice(0, 10),
+      keyHash: this.hash(key),
+      scopes: input.scopes,
+      rateLimitPerMinute: input.rateLimitPerMinute ?? undefined,
+      allowedOrigins: input.allowedOrigins?.length ? input.allowedOrigins : null,
+      expiresAt: toDate(input.expiresAt)
+    });
+    const entity = await this.keys.findOneByOrFail({ id: identifiers[0].id as string });
+    return { key, record: I.toApiKeyRecord(entity) };
   }
 
   async list(): Promise<I.ApiKeyRecord[]> {
-    const { rows } = await this.pool.query<I.ApiKeyRow>(`SELECT ${I.API_KEY_COLUMNS} FROM api.keys ORDER BY created_at DESC`);
-    return rows.map(I.toApiKeyRecord);
+    const entities = await this.keys.find({ order: { createdAt: 'DESC' } });
+    return entities.map(I.toApiKeyRecord);
   }
 
   async get(id: string): Promise<I.ApiKeyRecord | null> {
-    const { rows } = await this.pool.query<I.ApiKeyRow>(`SELECT ${I.API_KEY_COLUMNS} FROM api.keys WHERE id = $1`, [id]);
-    return rows[0] ? I.toApiKeyRecord(rows[0]) : null;
+    const entity = await this.keys.findOneBy({ id });
+    return entity ? I.toApiKeyRecord(entity) : null;
   }
 
-  async update(
-    id: string,
-    patch: I.ApiKeyUpdateInput
-  ): Promise<I.ApiKeyRecord | null> {
-    const sets: string[] = [];
-    const args: unknown[] = [id];
-    const set = (column: string, value: unknown) => {
-      args.push(value);
-      sets.push(`${column} = $${args.length}`);
-    };
-    if (patch.name !== undefined) set('name', patch.name);
-    if (patch.scopes !== undefined) set('scopes', patch.scopes);
-    if (patch.rateLimitPerMinute !== undefined) set('rate_limit_per_minute', patch.rateLimitPerMinute);
-    if (patch.allowedOrigins !== undefined) set('allowed_origins', patch.allowedOrigins?.length ? patch.allowedOrigins : null);
-    if (patch.expiresAt !== undefined) set('expires_at', patch.expiresAt);
-    if (!sets.length) return this.get(id);
-    const { rows } = await this.pool.query<I.ApiKeyRowWithHash>(
-      `UPDATE api.keys SET ${sets.join(', ')} WHERE id = $1 RETURNING ${I.API_KEY_COLUMNS}, key_hash`,
-      args
-    );
-    if (!rows[0]) return null;
-    await this.evict(rows[0].key_hash);
-    return I.toApiKeyRecord(rows[0]);
+  async update(id: string, patch: I.ApiKeyUpdateInput): Promise<I.ApiKeyRecord | null> {
+    const set: QueryDeepPartial = {};
+    if (patch.name !== undefined) set.name = patch.name;
+    if (patch.scopes !== undefined) set.scopes = patch.scopes;
+    if (patch.rateLimitPerMinute !== undefined) set.rateLimitPerMinute = patch.rateLimitPerMinute;
+    if (patch.allowedOrigins !== undefined) set.allowedOrigins = patch.allowedOrigins?.length ? patch.allowedOrigins : null;
+    if (patch.expiresAt !== undefined) set.expiresAt = toDate(patch.expiresAt);
+    if (!Object.keys(set).length) return this.get(id);
+    return this.changeAndEvict(id, set);
   }
 
   async revoke(id: string): Promise<I.ApiKeyRecord | null> {
-    const { rows } = await this.pool.query<I.ApiKeyRowWithHash>(
-      `UPDATE api.keys SET revoked_at = coalesce(revoked_at, now()) WHERE id = $1 RETURNING ${I.API_KEY_COLUMNS}, key_hash`,
-      [id]
-    );
-    if (!rows[0]) return null;
-    await this.evict(rows[0].key_hash);
-    return I.toApiKeyRecord(rows[0]);
+    return this.changeAndEvict(id, { revokedAt: () => 'coalesce(revoked_at, now())' });
   }
 
-  /** Changes take effect at once: the gateway's cached copy is deleted. */
+  /** Applies the change, then evicts the cached lookup so it takes effect at once. */
+  private async changeAndEvict(id: string, set: QueryDeepPartial): Promise<I.ApiKeyRecord | null> {
+    const { affected } = await this.keys.update({ id }, set);
+    if (!affected) return null;
+    const entity = await this.keys.findOneByOrFail({ id });
+    await this.evict(entity.keyHash);
+    return I.toApiKeyRecord(entity);
+  }
+
+  /** The gateway's cached copy is deleted. */
   private async evict(hash: string): Promise<void> {
     await this.redis.del(this.cacheKey(hash)).catch(() => undefined);
   }
 }
+
+type QueryDeepPartial = Parameters<Repository<ApiKeyEntity>['update']>[1];
+
+const toDate = (iso: string | null | undefined): Date | null => (iso ? new Date(iso) : null);

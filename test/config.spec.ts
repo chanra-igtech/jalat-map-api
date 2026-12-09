@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-import { AdminEnv, loadConfig } from '../src/common/config';
+import { AdminEnv, loadConfig } from '@common';
 
 const BASE = {
   DATABASE_URL: 'postgresql://jalat_map@app-db:5432/jalat_map',

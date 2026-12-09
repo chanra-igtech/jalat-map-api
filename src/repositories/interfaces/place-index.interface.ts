@@ -1,7 +1,7 @@
-import { AdminLookupRow } from '../../api/geocoding/normalizer/address-normalizer';
-import { OsmType, PlaceCandidate } from '../../api/geocoding/providers/geocoding.provider';
+import { AdminLookupRow } from '@api/geocoding/normalizer/address-normalizer';
+import { OsmType, PlaceCandidate } from '@api/geocoding/providers/geocoding.provider';
 
-/** Types and constants of PlaceIndexRepository (geocoding.* and admin.* in the app database). */
+/** Types and constants of PlaceIndexRepository (geocoding.* and admin.* in the app database; entities in src/entities). */
 
 /** Same tolerance as the golden check: waterfront points just outside the simplified official polygons. */
 export const ADMIN_TOLERANCE_M = 250;
@@ -37,13 +37,6 @@ export interface UnitPointRow {
   osm_id: string;
   lon: number;
   lat: number;
-}
-
-/** The row of geocoding.index_info. */
-export interface IndexInfoRow {
-  built_at: Date;
-  nominatim_data_updated: Date | null;
-  places: number;
 }
 
 /** When the name index was built, from which Nominatim data, and how many places it holds. */

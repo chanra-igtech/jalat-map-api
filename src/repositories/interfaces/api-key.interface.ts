@@ -1,4 +1,6 @@
-/** Types, SQL and helpers of ApiKeyRepository (api.keys). */
+import { ApiKeyEntity } from '@entities';
+
+/** Types, SQL and helpers of ApiKeyRepository (api.keys, see ApiKeyEntity). */
 
 export const SCOPES = ['map', 'geocoding', 'routing', 'optimization'] as const;
 export type Scope = (typeof SCOPES)[number];
@@ -33,36 +35,18 @@ CREATE TABLE IF NOT EXISTS api.keys (
   last_used_at          timestamptz
 );`;
 
-export const API_KEY_COLUMNS = `id, name, prefix, scopes, rate_limit_per_minute, allowed_origins, created_at, expires_at, revoked_at, last_used_at`;
-
-export interface ApiKeyRow {
-  id: string;
-  name: string;
-  prefix: string;
-  scopes: Scope[];
-  rate_limit_per_minute: number;
-  allowed_origins: string[] | null;
-  created_at: Date;
-  expires_at: Date | null;
-  revoked_at: Date | null;
-  last_used_at: Date | null;
-}
-
-/** Row returned by UPDATE … RETURNING, with the hash needed to evict the cached lookup. */
-export type ApiKeyRowWithHash = ApiKeyRow & { key_hash: string };
-
-/** Database row → API record (dates as ISO strings). */
-export const toApiKeyRecord = (r: ApiKeyRow): ApiKeyRecord => ({
-  id: r.id,
-  name: r.name,
-  prefix: r.prefix,
-  scopes: r.scopes,
-  rateLimitPerMinute: r.rate_limit_per_minute,
-  allowedOrigins: r.allowed_origins,
-  createdAt: r.created_at.toISOString(),
-  expiresAt: r.expires_at?.toISOString() ?? null,
-  revokedAt: r.revoked_at?.toISOString() ?? null,
-  lastUsedAt: r.last_used_at?.toISOString() ?? null
+/** Entity → API record (dates as ISO strings, no hash). */
+export const toApiKeyRecord = (e: ApiKeyEntity): ApiKeyRecord => ({
+  id: e.id,
+  name: e.name,
+  prefix: e.prefix,
+  scopes: e.scopes as Scope[],
+  rateLimitPerMinute: e.rateLimitPerMinute,
+  allowedOrigins: e.allowedOrigins,
+  createdAt: e.createdAt.toISOString(),
+  expiresAt: e.expiresAt?.toISOString() ?? null,
+  revokedAt: e.revokedAt?.toISOString() ?? null,
+  lastUsedAt: e.lastUsedAt?.toISOString() ?? null
 });
 
 /** Seconds a key lookup stays in Redis. The admin service evicts on change. */

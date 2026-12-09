@@ -17,7 +17,14 @@
     "noImplicitOverride": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "types": ["node", "jest"]
+    "types": ["node", "jest"],
+    "baseUrl": ".",
+    "paths": {
+      "@api/*": ["src/api/*"],
+      "@common": ["src/common"],
+      "@entities": ["src/entities"],
+      "@repositories": ["src/repositories"]
+    }
   },
   "include": ["src", "test", "e2e"]
 }

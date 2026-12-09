@@ -1,9 +1,8 @@
 import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Gauge } from 'prom-client';
 
-import { DatasetService } from '../../common/infra';
-import { registry } from '../../common/observability';
-import { GEOCODING_PROVIDER, GeocodingProvider } from '../geocoding/providers/geocoding.provider';
+import { DatasetService, registry } from '@common';
+import { GEOCODING_PROVIDER, GeocodingProvider } from '@api/geocoding/providers/geocoding.provider';
 
 const seconds = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso) : NaN;

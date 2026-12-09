@@ -1,10 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { CONFIG, GatewayEnv } from '../../common/config';
-import { ApiResult } from '../../common/envelope';
-import { DatasetService } from '../../common/infra';
-import { Upstream } from '../../common/upstream';
-import { PlaceIndexRepository } from '../../repositories/place-index.repository';
+import { CONFIG, GatewayEnv, ApiResult, DatasetService, Upstream } from '@common';
+import { PlaceIndexRepository } from '@repositories';
 
 export interface StyleInfo {
   id: string;
