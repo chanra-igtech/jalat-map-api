@@ -1,5 +1,4 @@
 import {
-  DynamicModule,
   Global,
   HttpStatus,
   Inject,
@@ -13,7 +12,7 @@ import { promises as fs } from 'fs';
 import Redis from 'ioredis';
 import { join } from 'path';
 
-import { CONFIG, CommonEnv } from './config';
+import { CONFIG, CommonEnv } from '@lib/config';
 import { AppError, ErrorCode } from './errors';
 import { cacheRequests } from './observability';
 
@@ -125,39 +124,34 @@ class Shutdown implements OnApplicationShutdown {
   }
 }
 
-/** Config, Redis, cache and dataset access (Postgres is lib/typeorm), shared by every module of an app. */
+/** Redis, the response cache and dataset access, shared by every module of an app. Needs ConfigModule. */
 @Global()
-@Module({})
-export class InfraModule {
-  static forRoot(config: CommonEnv): DynamicModule {
-    return {
-      module: InfraModule,
-      providers: [
-        { provide: CONFIG, useValue: config },
-        {
-          provide: REDIS,
-          useFactory: () => {
-            const redis = new Redis(config.REDIS_URL, {
-              maxRetriesPerRequest: 1,
-              enableOfflineQueue: false,
-              connectTimeout: 2_000,
-              lazyConnect: false
-            });
-            // Log each distinct connection problem once, not on every reconnect attempt.
-            let last = '';
-            redis.on('error', (e: Error) => {
-              if (e.message !== last) new Logger('Redis').warn(e.message);
-              last = e.message;
-            });
-            redis.on('ready', () => (last = ''));
-            return redis;
-          }
-        },
-        CacheService,
-        DatasetService,
-        Shutdown
-      ],
-      exports: [CONFIG, REDIS, CacheService, DatasetService]
-    };
-  }
-}
+@Module({
+  providers: [
+    {
+      provide: REDIS,
+      inject: [CONFIG],
+      useFactory: (config: CommonEnv) => {
+        const redis = new Redis(config.REDIS_URL, {
+          maxRetriesPerRequest: 1,
+          enableOfflineQueue: false,
+          connectTimeout: 2_000,
+          lazyConnect: false
+        });
+        // Log each distinct connection problem once, not on every reconnect attempt.
+        let last = '';
+        redis.on('error', (e: Error) => {
+          if (e.message !== last) new Logger('Redis').warn(e.message);
+          last = e.message;
+        });
+        redis.on('ready', () => (last = ''));
+        return redis;
+      }
+    },
+    CacheService,
+    DatasetService,
+    Shutdown
+  ],
+  exports: [REDIS, CacheService, DatasetService]
+})
+export class InfraModule {}

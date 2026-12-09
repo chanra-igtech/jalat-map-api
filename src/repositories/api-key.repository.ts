@@ -4,7 +4,8 @@ import { createHmac, randomBytes } from 'crypto';
 import Redis from 'ioredis';
 import { DataSource, Repository } from 'typeorm';
 
-import { CONFIG, CommonEnv, REDIS } from '@common';
+import { REDIS } from '@common';
+import { CONFIG, CommonEnv } from '@lib/config';
 import { ApiKeyEntity } from '@entities';
 import * as I from './interfaces/api-key.interface';
 

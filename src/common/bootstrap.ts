@@ -4,7 +4,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import helmet from 'helmet';
 
-import { CommonEnv } from './config';
+import { CommonEnv } from '@lib/config';
 import { EnvelopeInterceptor } from './envelope';
 import { AppExceptionFilter, validationError } from './errors';
 import { requestMiddleware } from './observability';

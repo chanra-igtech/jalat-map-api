@@ -1,10 +1,11 @@
 import 'reflect-metadata';
 
-import { createApp, AdminEnv, loadConfig, createLogger } from '@common';
+import { createApp, createLogger } from '@common';
+import { AdminEnv, ConfigService } from '@lib/config';
 import { AdminModule } from './admin.module';
 
 async function main() {
-  const config = loadConfig(AdminEnv);
+  const config = ConfigService.load(AdminEnv);
   const logger = createLogger(config.LOG_LEVEL, 'map-admin-service');
   const app = await createApp({
     module: AdminModule.forRoot(config),

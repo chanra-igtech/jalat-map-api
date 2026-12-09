@@ -1,10 +1,11 @@
 import 'reflect-metadata';
 
-import { createApp, GatewayEnv, loadConfig, createLogger } from '@common';
+import { createApp, createLogger } from '@common';
+import { GatewayEnv, ConfigService } from '@lib/config';
 import { GatewayModule } from './gateway.module';
 
 async function main() {
-  const config = loadConfig(GatewayEnv);
+  const config = ConfigService.load(GatewayEnv);
   const logger = createLogger(config.LOG_LEVEL, 'map-api-gateway');
   const app = await createApp({
     module: GatewayModule.forRoot(config),

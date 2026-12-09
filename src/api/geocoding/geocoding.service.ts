@@ -1,8 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 
 import {
-  CONFIG,
-  GatewayEnv,
   ApiResult,
   AppError,
   ErrorCode,
@@ -13,6 +11,7 @@ import {
   CacheService,
   DatasetService
 } from '@common';
+import { CONFIG, GatewayEnv } from '@lib/config';
 import { AutocompleteQueryDto, GeocodingResult, ReverseQueryDto, ReverseResult, SearchQueryDto } from './geocoding.dto';
 import { AdminLookupRow, Lang, OwnAddressTags, normalizeAddress } from './normalizer/address-normalizer';
 import { isKhmer, nameIn, normalizeQuery, pickName } from './normalizer/query-normalizer';

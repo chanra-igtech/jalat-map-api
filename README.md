@@ -28,7 +28,7 @@ Every feature with a controller has the same four files, in `src/api/<feature>/`
 
 Database and Redis access lives in `src/repositories/`, and the tables are TypeORM entities in `src/entities/`, the same as in Jalat-Order-Service.
 
-Import across folders with the path aliases (also as in Order): `@api/<feature>/...`, `@common`, `@entities`, `@lib/<name>`, `@repositories`. Inside one feature folder, or inside `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
+Import across folders with the path aliases (also as in Order): `@api/<feature>/...`, `@common`, `@entities`, `@lib/<name>`, `@repositories`. Inside one feature folder, one lib folder, or `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
 
 ```
 src/
@@ -47,8 +47,10 @@ src/
     datasets/                            admin: /admin/v1/datasets, /pipeline/history
     examples/                            real responses shown as Swagger examples
   lib/
-    typeorm/                             TypeOrmModule (global): the Postgres connection (typeorm.service.ts holds
-                                         the options) and a Repository<Entity> for every entity
+    config/                              ConfigModule (global) and ConfigService: env vars validated at start-up
+                                         (config.dto.ts: CommonEnv, GatewayEnv, AdminEnv), NAME_FILE secrets, .env
+    typeorm/                             TypeOrmModule (global): the Postgres connection (typeorm.dto.ts: DATABASE_*
+                                         settings; typeorm.service.ts: connection options) and a Repository<Entity> for every entity
   entities/                              TypeORM entities, one per table, exported by index.ts (ENTITIES)
     api-key.entity.ts                    api.keys (owned here; created by ApiKeyRepository.ensureSchema)
     admin-unit.entity.ts                 admin.units (read-only; created by the pipeline)
@@ -58,7 +60,7 @@ src/
     place-index.repository.ts            name index and official admin boundaries built by the pipeline
     interfaces/                          everything besides the classes: <name>.interface.ts with types, raw row
                                          shapes, SQL constants and helpers (imported as `import * as I from ...`)
-  common/                                config (env validation), response envelope, error codes, upstream
+  common/                                response envelope, error codes, upstream
                                          HTTP client with timeout + circuit breaker, Swagger, logging, metrics
 test/                                    unit tests; fixtures/ holds recorded engine responses
 e2e/                                     end-to-end tests against the running stack
@@ -95,7 +97,7 @@ ADMIN_TOKEN=<from ../jalat-map-config/deploy/.env> yarn test:e2e                
 | http://127.0.0.1:3101/admin/docs | admin service Swagger (needs `ADMIN_TOKEN`) |
 | http://127.0.0.1:3000 | the gateway directly, for debugging |
 
-To try a change quickly, rebuild with the `docker compose ... up -d --build gateway admin` command above. A `yarn dev:gateway` run outside Docker needs `DATABASE_URL`, `REDIS_URL`, `API_KEY_PEPPER` and the engine URLs from `src/common/config.ts` pointing at the stack's ports.
+To try a change quickly, rebuild with the `docker compose ... up -d --build gateway admin` command above. To run outside Docker, copy `.env.example` to `.env` and fill it in (it explains how to reach the stack's database and Redis), then `yarn dev:gateway`. `.env` is read only when present, and real environment variables win over it.
 
 ### Common changes
 
@@ -114,7 +116,7 @@ To try a change quickly, rebuild with the `docker compose ... up -d --build gate
   2. TypeORM never creates or changes tables (`synchronize: false`). Create the table in the SQL of whoever owns it: the pipeline (`jalat-map-config/pipeline/sql/`) or, for API-owned tables, a schema constant run at admin start-up, like `API_KEYS_SCHEMA`.
   3. Use the entity's repository (`@InjectRepository(XEntity)`) for plain reads and writes. PostGIS functions and lateral joins stay raw SQL through `DataSource.query`.
 - **New setting.**
-  1. Add it to `src/common/config.ts`, with a validation rule and a default where one makes sense.
+  1. Add it to `src/lib/config/config.dto.ts` (`CommonEnv`, `GatewayEnv` or `AdminEnv`) with a validation rule and a default where one makes sense, and to `.env.example`. A setting that only one lib uses goes in that lib's own DTO, like `src/lib/typeorm/typeorm.dto.ts`, validated with `configService.validate('<Module>', <Dto>)`.
   2. In jalat-map-config, add it to `deploy/stack.yml`, `deploy/stack.env.example` and `deploy/docker-compose.yml`, and release that first.
 - **New error case.** Use or add a code in `src/common/errors.ts`. Clients branch on `errorCode`, so never rename an existing one.
 - **Address fields.** A field with no source stays `null`. Never guess. Each field records where it came from (`osm` or `cod-ab`).

@@ -16,7 +16,8 @@ import {
 } from '@api/routing/providers/routing.provider';
 import { RoutingModule } from '@api/routing/routing.module';
 import { ApiKeyGuard } from '@api/auth/api-key.guard';
-import { CONFIG, GatewayEnv, DatasetService, InfraModule, REDIS, Upstream } from '@common';
+import { DatasetService, InfraModule, REDIS, Upstream } from '@common';
+import { CONFIG, GatewayEnv, ConfigModule } from '@lib/config';
 import { TypeOrmModule } from '@lib/typeorm';
 import { RepositoriesModule } from '@repositories';
 import { FreshnessMetrics } from './freshness.metrics';
@@ -32,7 +33,8 @@ export class GatewayModule {
     return {
       module: GatewayModule,
       imports: [
-        InfraModule.forRoot(config),
+        ConfigModule.forRoot(config),
+        InfraModule,
         TypeOrmModule,
         RepositoriesModule,
         MapModule,

@@ -2,7 +2,8 @@ import { CanActivate, ExecutionContext, HttpStatus, Inject, Injectable } from '@
 import { createHash, timingSafeEqual } from 'crypto';
 import { Request } from 'express';
 
-import { AdminEnv, CONFIG, AppError, ErrorCode } from '@common';
+import { AppError, ErrorCode } from '@common';
+import { AdminEnv, CONFIG } from '@lib/config';
 
 /** Every admin endpoint needs `Authorization: Bearer <ADMIN_TOKEN>`. */
 @Injectable()

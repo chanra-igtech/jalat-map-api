@@ -2,7 +2,7 @@ import { INestApplication, applyDecorators } from '@nestjs/common';
 import { ApiResponse, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import basicAuth from 'express-basic-auth';
 
-import { CommonEnv } from './config';
+import { CommonEnv } from '@lib/config';
 import { ErrorCode } from './errors';
 
 export function envelopeExample(data: unknown, meta: Record<string, unknown> = {}) {

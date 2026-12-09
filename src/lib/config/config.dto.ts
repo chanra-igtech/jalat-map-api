@@ -1,24 +1,20 @@
-import { Logger } from '@nestjs/common';
-import { readFileSync } from 'fs';
-import { plainToInstance, Transform, Type } from 'class-transformer';
-import {
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUrl,
-  Max,
-  Min,
-  MinLength,
-  validateSync
-} from 'class-validator';
+import 'reflect-metadata';
 
-const bool = () => Transform(({ value }) => (typeof value === 'string' ? value === 'true' : value));
-const url = () => IsUrl({ require_tld: false, require_protocol: true });
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUrl, Max, Min, MinLength } from 'class-validator';
 
-/** Settings shared by the gateway and the admin service. */
+/**
+ * Environment variables, validated at start-up with class-validator. A default here is used
+ * when the variable is unset; a property without one is required.
+ */
+
+export const bool = () => Transform(({ value }) => (typeof value === 'string' ? value === 'true' : value));
+export const url = () => IsUrl({ require_tld: false, require_protocol: true });
+
+/**
+ * Settings shared by the gateway and the admin service. The database settings are validated by
+ * lib/typeorm (typeorm.dto.ts), the way each lib checks its own in Jalat-Order-Service.
+ */
 export class CommonEnv {
   @IsIn(['development', 'production', 'test'])
   NODE_ENV: string = 'production';
@@ -32,15 +28,6 @@ export class CommonEnv {
 
   @IsString()
   MAP_DATA_DIR: string = '/map-data';
-
-  @IsString()
-  @MinLength(10)
-  DATABASE_URL: string;
-
-  /** Replaces the password in DATABASE_URL (so the URL can stay in plain config and the password in a secret). */
-  @IsOptional()
-  @IsString()
-  DATABASE_PASSWORD?: string;
 
   @IsString()
   @MinLength(8)
@@ -137,37 +124,3 @@ export class AdminEnv extends CommonEnv {
   @MinLength(24)
   ADMIN_TOKEN: string;
 }
-
-/**
- * Validates process.env against `cls`; throws with the list of problems if invalid.
- * `NAME_FILE=/run/secrets/x` reads NAME from that file (Docker secrets); NAME itself wins if set.
- */
-export function loadConfig<T extends object>(cls: new () => T, env: NodeJS.ProcessEnv = process.env): T {
-  const raw: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(env)) if (v !== undefined && v !== '') raw[k] = v;
-  for (const [k, path] of Object.entries(raw)) {
-    const name = k.endsWith('_FILE') ? k.slice(0, -5) : undefined;
-    if (!name || raw[name] !== undefined) continue;
-    try {
-      raw[name] = readFileSync(String(path), 'utf8').replace(/\r?\n$/, '');
-    } catch (e) {
-      throw new Error(`Invalid environment: ${k}: cannot read ${String(path)} (${(e as Error).message})`);
-    }
-  }
-  const config = plainToInstance(cls, raw, { exposeDefaultValues: true });
-  const errors = validateSync(config as object, { whitelist: false });
-  if (errors.length) {
-    const lines = errors.map(e => `${e.property}: ${Object.values(e.constraints ?? {}).join('; ')}`);
-    lines.forEach(l => Logger.error(l, 'Config'));
-    throw new Error(`Invalid environment: ${lines.join(' | ')}`);
-  }
-  const c = config as Partial<CommonEnv>;
-  if (c.DATABASE_URL && c.DATABASE_PASSWORD) {
-    const u = new URL(c.DATABASE_URL);
-    u.password = encodeURIComponent(c.DATABASE_PASSWORD);
-    c.DATABASE_URL = u.toString();
-  }
-  return config;
-}
-
-export const CONFIG = Symbol('CONFIG');

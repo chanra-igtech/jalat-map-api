@@ -1,8 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 
 import {
-  CONFIG,
-  GatewayEnv,
   ApiResult,
   AppError,
   ErrorCode,
@@ -14,6 +12,7 @@ import {
   DatasetService,
   Manifest
 } from '@common';
+import { CONFIG, GatewayEnv } from '@lib/config';
 import {
   CostingProfile,
   EngineRoute,

@@ -8,7 +8,8 @@ import { DatasetsModule } from '@api/datasets/datasets.module';
 import { Probe } from '@api/health/health.dto';
 import { HealthModule } from '@api/health/health.module';
 import { AdminTokenGuard } from '@api/auth/admin-token.guard';
-import { AdminEnv, DatasetService, InfraModule, REDIS } from '@common';
+import { DatasetService, InfraModule, REDIS } from '@common';
+import { AdminEnv, ConfigModule } from '@lib/config';
 import { TypeOrmModule } from '@lib/typeorm';
 
 /** map-admin-service: internal network only. API keys, datasets, pipeline history. */
@@ -18,7 +19,8 @@ export class AdminModule {
     return {
       module: AdminModule,
       imports: [
-        InfraModule.forRoot(config),
+        ConfigModule.forRoot(config),
+        InfraModule,
         TypeOrmModule,
         ApiKeysModule,
         DatasetsModule,
