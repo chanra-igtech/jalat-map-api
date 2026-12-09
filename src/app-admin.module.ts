@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import Redis from 'ioredis';
 import { DataSource } from 'typeorm';
 
@@ -10,6 +11,7 @@ import { HealthModule } from '@api/health/health.module';
 import { DatasetModule, DatasetService } from '@lib/dataset';
 import { IOREDIS_TOKEN, IORedisModule } from '@lib/ioredis';
 import { TypeOrmModule } from '@lib/typeorm';
+import { UserDbModule } from '@lib/user-db';
 
 import { ApiModule } from './api/api.module';
 
@@ -20,6 +22,8 @@ import { ApiModule } from './api/api.module';
     IORedisModule,
     TypeOrmModule,
     DatasetModule,
+    UserDbModule,
+    ScheduleModule.forRoot(),
     ApiModule.forAdmin(),
     HealthModule.register({
       inject: [DataSource, IOREDIS_TOKEN, DatasetService],

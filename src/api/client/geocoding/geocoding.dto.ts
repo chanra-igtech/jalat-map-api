@@ -106,7 +106,7 @@ export class ReverseQueryDto extends LangQuery {
 
 /** Response shapes (documented in Swagger through the examples in src/api/examples). */
 export interface GeocodingResult {
-  /** OSM object: N(ode), W(ay) or R(elation) + id, e.g. W377373297 */
+  /** OSM object: N(ode), W(ay) or R(elation) + id, e.g. W377373297; or common-place:<uuid> for a Jalat common place */
   id: string;
   name: string | null;
   names: { km: string | null; en: string | null };
@@ -118,8 +118,8 @@ export interface GeocodingResult {
   lon: number;
   address: Address;
   sources: AddressSources;
-  /** Which engine found it. */
-  source: 'nominatim' | 'name-index';
+  /** Which engine found it; common-place: Jalat's common places (category 'jalat', type 'common_place'). */
+  source: 'nominatim' | 'name-index' | 'common-place';
 }
 
 export interface ReverseResult {

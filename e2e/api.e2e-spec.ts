@@ -46,7 +46,7 @@ afterAll(async () => {
 });
 
 describe('Swagger', () => {
-  it('documents the 8 endpoints, each with a response example', async () => {
+  it('documents the 8 JSON endpoints, each with a response example, and the public tiles', async () => {
     const docs = api().get('/api/docs-json');
     if (process.env.E2E_SWAGGER_USER) {
       expect((await api().get('/api/docs-json')).status).toBe(401); // protected
@@ -67,8 +67,9 @@ describe('Swagger', () => {
       'post /api/v1/routing/matrix',
       'post /api/v1/routing/optimize'
     ];
-    expect(ops.map(o => `${o.method} ${o.path}`).sort()).toEqual(expected.sort());
-    for (const { op } of ops) {
+    const tiles = 'get /api/v1/common-places/tiles/{z}/{x}/{y}';
+    expect(ops.map(o => `${o.method} ${o.path}`).sort()).toEqual([...expected, tiles].sort());
+    for (const { op } of ops.filter(o => `${o.method} ${o.path}` !== tiles)) {
       const example = op.responses['200'].content['application/json'].schema.example;
       expect(example.data).toBeDefined();
       expect(JSON.stringify(example.data)).not.toBe('{}');
@@ -150,6 +151,46 @@ describe('geocoding', () => {
     const r = await get('/geocoding/reverse?lat=13.75&lon=100.5');
     expect(r.status).toBe(422);
     expect(r.body.errorCode).toBe('OUT_OF_COVERAGE');
+  });
+});
+
+describe('common places', () => {
+  const ADMIN_AUTH = () => ({ Authorization: `Bearer ${TOKEN}` });
+
+  it('admin status needs the token and reports the sync state', async () => {
+    expect((await request(ADMIN).get('/admin/v1/common-places')).status).toBe(401);
+    const r = await request(ADMIN).get('/admin/v1/common-places').set(ADMIN_AUTH());
+    expect(r.status).toBe(200);
+    expect(typeof r.body.data.enabled).toBe('boolean');
+    expect(r.body.data.count).toBeGreaterThanOrEqual(0);
+  });
+
+  it('a second sync with no change in the source changes nothing (or 503 when the sync is off)', async () => {
+    const first = await request(ADMIN).post('/admin/v1/common-places/sync').set(ADMIN_AUTH());
+    if (first.status === 503) {
+      expect(first.body.errorCode).toBe('SYNC_DISABLED');
+      return;
+    }
+    expect(first.status).toBe(200);
+    const second = await request(ADMIN).post('/admin/v1/common-places/sync').set(ADMIN_AUTH());
+    expect(second.status).toBe(200);
+    expect(second.body.data).toMatchObject({ status: 'ok', inserted: 0, updated: 0, deleted: 0 });
+  });
+
+  it('tiles through the edge: public, protobuf, empty below z8, 422 outside the grid', async () => {
+    const low = await api().get('/tiles/common-places/5/25/14');
+    expect(low.status).toBe(204);
+    const pp = await api().get('/tiles/common-places/14/12966/7662'); // Phnom Penh centre
+    expect([200, 204]).toContain(pp.status);
+    if (pp.status === 200) expect(pp.headers['content-type']).toContain('application/x-protobuf');
+    expect(pp.headers['access-control-allow-origin']).toBeDefined();
+    expect((await api().get('/tiles/common-places/3/9/0')).status).toBe(422);
+  });
+
+  it('every style draws them from the edge', async () => {
+    const styles = await get('/map/styles');
+    const style = await api().get(new URL(styles.body.data[0].url).pathname);
+    expect(style.body.sources.jalat_common_places.tiles[0]).toMatch(/\/tiles\/common-places\/\{z\}\/\{x\}\/\{y\}$/);
   });
 });
 

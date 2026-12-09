@@ -38,7 +38,7 @@ src/
     api.module.ts                        ApiModule: forClient() (gateway) / forAdmin() (admin service), so
                                          admin routes never load in the public gateway
     client/                              the client API (gateway, public; API key per route)
-      client.module.ts                   ClientApiModule: map, geocoding, routing
+      client.module.ts                   ClientApiModule: map, geocoding, routing, common-places
       map/                               /map/styles, /map/metadata
       geocoding/                         /geocoding/search, /reverse, /autocomplete
         normalizer/                      query clean-up (Khmer digits, aliases), Cambodian address building
@@ -46,9 +46,14 @@ src/
       routing/                           /routing/route, /matrix, /optimize
         providers/                       RoutingProvider / OptimizationProvider + ValhallaAdapter, VroomAdapter
       examples/                          real responses shown as Swagger examples
+      common-places/                     /common-places/tiles/{z}/{x}/{y}: Jalat common places as vector tiles
+                                         (public, no key; nginx serves them at /tiles/common-places/...)
     admin/                               the admin API (admin service, internal only; admin token)
-      admin.module.ts                    AdminApiModule: api-keys, datasets
+      admin.module.ts                    AdminApiModule: api-keys, common-places, datasets
       api-keys/                          /admin/v1/api-keys
+      common-places/                     /admin/v1/common-places (status), /sync; copies "ZoneCommonPlaces" from the
+                                         User Service DB every COMMON_PLACES_SYNC_INTERVAL_S (common-places.source.ts:
+                                         row checks, refuses a sync that drops more than half the places)
       datasets/                          /admin/v1/datasets, /pipeline/history
     health/                              /health, /health/live, /metrics (both apps); freshness.metrics.ts (gateway)
   common/                                shared code, one folder per kind, all exported by index.ts (@common)
@@ -69,16 +74,21 @@ src/
                                          ioredis.dto.ts: REDIS_URL
     typeorm/                             TypeOrmModule (global): the Postgres connection, a Repository<Entity> per
                                          entity and every repository; typeorm.dto.ts: DATABASE_*; base.repository.ts
+    user-db/                             UserDbModule (global, admin only): read-only pool on the User Service DB
+                                         (@InjectUserDb(), null when USER_DB_URL is unset or `none`); user-db.dto.ts
     dataset/                             DatasetModule (global): the active dataset's manifest.json
     prometheus/                          metrics registry and shared metrics (served at /metrics)
     winston-logger/                      createLogger: JSON logs on stdout
   entities/                              TypeORM entities, one per table, exported by index.ts (ENTITIES)
     api-key.entity.ts                    api.keys (owned here; created by ApiKeyRepository.$ensureSchema)
+    common-place.entity.ts               places.common_places (owned here; filled by the admin sync)
+    common-place-sync.entity.ts          places.common_place_syncs (sync history)
     admin-unit.entity.ts                 admin.units (read-only; created by the pipeline)
     index-info.entity.ts                 geocoding.index_info (read-only; created by the pipeline)
   repositories/                          data access; each extends BaseRepository<Entity>, custom methods start
                                          with `$` (as in Order); index.ts lists them in REPOSITORIES
     api-key.repository.ts                api.keys (+ Redis lookup cache, rate counters)
+    common-place.repository.ts           common places: search suggestions, vector tiles, sync (replace all, history)
     place-index.repository.ts            name index and official admin boundaries built by the pipeline
     interfaces/                          everything besides the classes: <name>.interface.ts with types, raw row
                                          shapes, SQL constants and helpers (imported as `import * as I from ...`)

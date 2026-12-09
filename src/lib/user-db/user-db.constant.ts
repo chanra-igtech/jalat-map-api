@@ -1,0 +1,1 @@
+export const USER_DB_TOKEN = 'USER_DB_INJECT_TOKEN';

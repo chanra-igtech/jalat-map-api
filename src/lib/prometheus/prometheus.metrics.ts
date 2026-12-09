@@ -1,4 +1,4 @@
-import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
 
 /** Prometheus metrics of the process, served at /metrics. */
 export const registry = new Registry();
@@ -26,3 +26,21 @@ export const cacheRequests = new Counter({
   labelNames: ['cache', 'result'],
   registers: [registry]
 });
+
+/** Common places sync (admin service only). */
+export const commonPlacesSync = {
+  enabled: new Gauge({ name: 'common_places_sync_enabled', help: '1 when USER_DB_URL is configured', registers: [registry] }),
+  lastRun: new Gauge({
+    name: 'common_places_sync_last_run_timestamp_seconds',
+    help: 'End of the latest sync run, by status (ok, failed, refused)',
+    labelNames: ['status'],
+    registers: [registry]
+  }),
+  places: new Gauge({ name: 'common_places', help: 'Common places stored after the latest successful sync', registers: [registry] }),
+  skipped: new Gauge({
+    name: 'common_places_skipped',
+    help: 'Rows of the latest successful sync left out, by reason',
+    labelNames: ['reason'],
+    registers: [registry]
+  })
+};

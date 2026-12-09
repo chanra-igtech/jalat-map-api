@@ -16,7 +16,18 @@ const cand = (over: Partial<PlaceCandidate>): PlaceCandidate => ({
   osmType: 'N', osmId: 1, names: { name: 'x' }, category: 'amenity', type: 'cafe', lat: 11.5, lon: 104.9, source: 'nominatim', engineAddress: {}, ...over
 });
 
-function geocoder(engineResults: PlaceCandidate[], indexResults: PlaceCandidate[], admin: (c: { lat: number }) => AdminLookupRow[], moved = new Map()) {
+type Common = { id: string; zoneId: string | null; name: string; lat: number; lon: number; match: 'exact' | 'prefix' | 'contains' | 'fuzzy'; score: number };
+const commonPlace = (id: string, name: string, match: Common['match'], over: Partial<Common> = {}): Common => ({
+  id, zoneId: 'z1', name, lat: 11.56, lon: 104.92, match, score: 0.5, ...over
+});
+
+function geocoder(
+  engineResults: PlaceCandidate[],
+  indexResults: PlaceCandidate[],
+  admin: (c: { lat: number }) => AdminLookupRow[],
+  moved = new Map(),
+  commonResults: Common[] | Error = []
+) {
   const engine: GeocodingProvider = {
     search: jest.fn(async () => engineResults),
     reverse: jest.fn(),
@@ -33,7 +44,14 @@ function geocoder(engineResults: PlaceCandidate[], indexResults: PlaceCandidate[
       { ...RATANAKIRI, bbox: [106.5, 13.2, 107.7, 14.7] }
     ])
   } as any;
-  return { svc: new GeocodingService(engine, index, noCache, fakeDataset(), config), engine, index };
+  const commonPlaces = {
+    $suggest: jest.fn(async () => {
+      if (commonResults instanceof Error) throw commonResults;
+      return commonResults;
+    }),
+    $version: jest.fn(async () => 'v1')
+  } as any;
+  return { svc: new GeocodingService(engine, index, commonPlaces, noCache, fakeDataset(), config), engine, index, commonPlaces };
 }
 
 describe('GeocodingService.search', () => {
@@ -76,6 +94,49 @@ describe('GeocodingService.search', () => {
     const byBbox = await svc.search({ q: 'x', lang: 'en', limit: 5, bbox: '104.8,11.5,105,11.6' } as any);
     expect(byBbox.data.map(d => d.id)).not.toContain('N3'); // index results are filtered locally
     expect((engine.search as jest.Mock).mock.calls[1][1]).toMatchObject({ viewbox: [104.8, 11.5, 105, 11.6], bounded: true });
+  });
+
+  it('common places: exact first, prefix before the engine, substring after it, fuzzy last', async () => {
+    const osm = cand({ osmId: 1 });
+    const idx = cand({ osmId: 2, source: 'name-index', engineAddress: undefined });
+    const common = [
+      commonPlace('fuzzy-1', 'Psar Thmey Gate', 'fuzzy'),
+      commonPlace('contains-1', 'Old Psar Thmey', 'contains'),
+      commonPlace('prefix-1', 'Psar Thmey 2', 'prefix'),
+      commonPlace('exact-1', 'Psar Thmey', 'exact')
+    ];
+    const { svc, engine } = geocoder([osm], [idx], () => [PHNOM_PENH], new Map(), common);
+    const r = await svc.search({ q: 'psar thmey', lang: 'en', limit: 10 } as any);
+    expect(r.data.map(d => d.id)).toEqual([
+      'common-place:exact-1', 'common-place:prefix-1', 'N1', 'common-place:contains-1', 'N2', 'common-place:fuzzy-1'
+    ]);
+    const exact = r.data[0];
+    expect(exact).toMatchObject({ name: 'Psar Thmey', names: { km: null, en: 'Psar Thmey' }, category: 'jalat', type: 'common_place', source: 'common-place' });
+    expect(exact.address.province?.pcode).toBe('KHM.012'); // address from the official units at its point
+    // common places never go to the engine's lookup or own-tags calls
+    for (const [ids] of (engine.lookup as jest.Mock).mock.calls) expect(ids.every((c: any) => c.osmType)).toBe(true);
+    expect((engine.ownAddressTags as jest.Mock).mock.calls.every(([t]) => t === 'N')).toBe(true);
+  });
+
+  it('common places: Khmer names, bbox filter, and search still works when their table fails', async () => {
+    const km = commonPlace('km-1', 'ផ្សារធំថ្មី', 'exact');
+    const outside = commonPlace('far-1', 'ផ្សារធំថ្មី ២', 'prefix', { lat: 13.7, lon: 107 });
+    const { svc } = geocoder([], [], () => [PHNOM_PENH], new Map(), [km, outside]);
+    const r = await svc.search({ q: 'ផ្សារធំថ្មី', lang: 'km', limit: 5, bbox: '104.8,11.5,105,11.6' } as any);
+    expect(r.data.map(d => d.id)).toEqual(['common-place:km-1']);
+    expect(r.data[0].names).toEqual({ km: 'ផ្សារធំថ្មី', en: null });
+
+    const broken = geocoder([cand({ osmId: 1 })], [], () => [PHNOM_PENH], new Map(), new Error('relation "places.common_places" does not exist'));
+    const ok = await broken.svc.search({ q: 'cafe', lang: 'en', limit: 5 } as any);
+    expect(ok.data.map(d => d.id)).toEqual(['N1']);
+  });
+
+  it('autocomplete: common places starting with the query come first, the rest after the name index', async () => {
+    const idx = cand({ osmId: 2, source: 'name-index' });
+    const common = [commonPlace('c-contains', 'Old Aeon Gate', 'contains'), commonPlace('c-prefix', 'Aeon Mall 2', 'prefix')];
+    const { svc } = geocoder([], [idx], () => [PHNOM_PENH], new Map(), common);
+    const r = await svc.autocomplete({ q: 'aeon', lang: 'en', limit: 3 } as any);
+    expect(r.data.map(d => d.id)).toEqual(['common-place:c-prefix', 'N2', 'common-place:c-contains']);
   });
 
   it('rejects an inverted bbox with 422', async () => {

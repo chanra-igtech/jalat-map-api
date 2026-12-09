@@ -119,4 +119,11 @@ export class AdminConfigDto extends ConfigDto {
   @IsString()
   @MinLength(24)
   ADMIN_TOKEN: string;
+
+  /** How often the common places are copied from the User Service (seconds). */
+  @Type(() => Number)
+  @IsInt()
+  @Min(60)
+  @Max(86_400)
+  COMMON_PLACES_SYNC_INTERVAL_S: number = 300;
 }
