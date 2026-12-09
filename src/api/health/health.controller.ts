@@ -2,7 +2,8 @@ import { Controller, Get, Header } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { HealthCheck } from '@nestjs/terminus';
 
-import { RawResponse, registry } from '@common';
+import { RawResponse } from '@common';
+import { registry } from '@lib/prometheus';
 import { HealthService } from './health.service';
 
 /**

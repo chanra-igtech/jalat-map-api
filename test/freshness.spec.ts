@@ -1,5 +1,5 @@
-import { registry } from '@common';
-import { FreshnessMetrics } from '@api/gateway/freshness.metrics';
+import { registry } from '@lib/prometheus';
+import { FreshnessMetrics } from '@api/health/freshness.metrics';
 import { MANIFEST, fakeDataset } from './helpers';
 
 describe('FreshnessMetrics', () => {

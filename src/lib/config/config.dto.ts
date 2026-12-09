@@ -12,10 +12,10 @@ export const bool = () => Transform(({ value }) => (typeof value === 'string' ? 
 export const url = () => IsUrl({ require_tld: false, require_protocol: true });
 
 /**
- * Settings shared by the gateway and the admin service. The database settings are validated by
- * lib/typeorm (typeorm.dto.ts), the way each lib checks its own in Jalat-Order-Service.
+ * Settings shared by the gateway and the admin service. Each lib validates its own settings
+ * (lib/typeorm/typeorm.dto.ts, lib/ioredis/ioredis.dto.ts), as in Jalat-Order-Service.
  */
-export class CommonEnv {
+export class ConfigDto {
   @IsIn(['development', 'production', 'test'])
   NODE_ENV: string = 'production';
 
@@ -28,10 +28,6 @@ export class CommonEnv {
 
   @IsString()
   MAP_DATA_DIR: string = '/map-data';
-
-  @IsString()
-  @MinLength(8)
-  REDIS_URL: string;
 
   /** Secret mixed into API-key hashes (HMAC-SHA256). Changing it invalidates every key. */
   @IsString()
@@ -52,7 +48,7 @@ export class CommonEnv {
   SWAGGER_PASSWORD?: string;
 }
 
-export class GatewayEnv extends CommonEnv {
+export class GatewayConfigDto extends ConfigDto {
   @Type(() => Number)
   @IsInt()
   PORT: number = 3000;
@@ -114,7 +110,7 @@ export class GatewayEnv extends CommonEnv {
   ETA_FACTOR_MOTORCYCLE?: number;
 }
 
-export class AdminEnv extends CommonEnv {
+export class AdminConfigDto extends ConfigDto {
   @Type(() => Number)
   @IsInt()
   PORT: number = 3001;

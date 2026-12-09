@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { ApiResult, DatasetService, Upstream } from '@common';
-import { CONFIG, GatewayEnv } from '@lib/config';
+import { ApiResult, Upstream } from '@common';
+import { CONFIG, GatewayConfigDto } from '@lib/config';
+import { DatasetService } from '@lib/dataset';
 import { PlaceIndexRepository } from '@repositories';
 
 export interface StyleInfo {
@@ -22,7 +23,7 @@ export class MapService {
     @Inject(STYLES_UPSTREAM) private readonly edge: Upstream,
     private readonly dataset: DatasetService,
     private readonly index: PlaceIndexRepository,
-    @Inject(CONFIG) private readonly config: GatewayEnv
+    @Inject(CONFIG) private readonly config: GatewayConfigDto
   ) {}
 
   /** The edge's style list (MapLibre style URLs), cached for a minute. */
@@ -37,7 +38,7 @@ export class MapService {
 
   async metadata() {
     const m = await this.dataset.manifest();
-    const index = await this.index.indexInfo().catch(() => null);
+    const index = await this.index.$indexInfo().catch(() => null);
     const base = this.config.PUBLIC_URL.replace(/\/$/, '');
     return new ApiResult(
       {

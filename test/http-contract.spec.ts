@@ -3,9 +3,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
-import { ApiKeyGuard, RequireScope } from '@api/auth/api-key.guard';
 import { ApiKeyRepository, ApiKeyRecord } from '@repositories';
-import { createApp, ApiResult, LatLonDto } from '@common';
+import { ApiKeyGuard, ApiResult, createApp, LatLonDto, RequireScope } from '@common';
 
 const key = (over: Partial<ApiKeyRecord>): ApiKeyRecord => ({
   id: 'k1', name: 't', prefix: 'jmk_', scopes: ['routing'], rateLimitPerMinute: 2, allowedOrigins: null,
@@ -21,12 +20,12 @@ const KEYS: Record<string, ApiKeyRecord> = {
 };
 const counts = new Map<string, number>();
 const fakeStore = {
-  findByKey: async (k: string) => KEYS[k] ?? null,
-  countRequest: async (id: string) => {
+  $findByKey: async (k: string) => KEYS[k] ?? null,
+  $countRequest: async (id: string) => {
     counts.set(id, (counts.get(id) ?? 0) + 1);
     return { count: counts.get(id)!, resetSeconds: 42 };
   },
-  touch: async () => undefined
+  $touch: async () => undefined
 };
 
 @Controller({ path: 'test', version: '1' })

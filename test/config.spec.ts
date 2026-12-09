@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-import { AdminEnv, loadConfig } from '@lib/config';
+import { AdminConfigDto, loadConfig } from '@lib/config';
 import { databaseUrl, TypeOrmConfig } from '@lib/typeorm/typeorm.dto';
 
 const BASE = {
@@ -20,17 +20,17 @@ describe('loadConfig', () => {
   };
 
   it('reads NAME_FILE (Docker secrets), dropping the trailing newline', () => {
-    const c = loadConfig(AdminEnv, { ...BASE, ADMIN_TOKEN: undefined, ADMIN_TOKEN_FILE: secret('admin', 'a'.repeat(30) + '\n') });
+    const c = loadConfig(AdminConfigDto, { ...BASE, ADMIN_TOKEN: undefined, ADMIN_TOKEN_FILE: secret('admin', 'a'.repeat(30) + '\n') });
     expect(c.ADMIN_TOKEN).toBe('a'.repeat(30));
   });
 
   it('a value set directly wins over NAME_FILE', () => {
-    const c = loadConfig(AdminEnv, { ...BASE, ADMIN_TOKEN_FILE: secret('admin2', 'b'.repeat(30)) });
+    const c = loadConfig(AdminConfigDto, { ...BASE, ADMIN_TOKEN_FILE: secret('admin2', 'b'.repeat(30)) });
     expect(c.ADMIN_TOKEN).toBe('t'.repeat(32));
   });
 
   it('a missing secret file is a startup error', () => {
-    expect(() => loadConfig(AdminEnv, { ...BASE, API_KEY_PEPPER: undefined, API_KEY_PEPPER_FILE: '/nonexistent' })).toThrow(/API_KEY_PEPPER_FILE/);
+    expect(() => loadConfig(AdminConfigDto, { ...BASE, API_KEY_PEPPER: undefined, API_KEY_PEPPER_FILE: '/nonexistent' })).toThrow(/API_KEY_PEPPER_FILE/);
   });
 
   it('DATABASE_PASSWORD(_FILE) is put into DATABASE_URL, URL-encoded', () => {

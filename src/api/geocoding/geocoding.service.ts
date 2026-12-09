@@ -1,17 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 
-import {
-  ApiResult,
-  AppError,
-  ErrorCode,
-  LatLon,
-  haversineM,
-  inBounds,
-  round,
-  CacheService,
-  DatasetService
-} from '@common';
-import { CONFIG, GatewayEnv } from '@lib/config';
+import { ApiResult, AppError, ErrorCode, LatLon, haversineM, inBounds, round } from '@common';
+import { CONFIG, GatewayConfigDto } from '@lib/config';
+import { DatasetService } from '@lib/dataset';
+import { RedisCacheService } from '@lib/ioredis';
 import { AutocompleteQueryDto, GeocodingResult, ReverseQueryDto, ReverseResult, SearchQueryDto } from './geocoding.dto';
 import { AdminLookupRow, Lang, OwnAddressTags, normalizeAddress } from './normalizer/address-normalizer';
 import { isKhmer, nameIn, normalizeQuery, pickName } from './normalizer/query-normalizer';
@@ -46,9 +38,9 @@ export class GeocodingService {
   constructor(
     @Inject(GEOCODING_PROVIDER) private readonly engine: GeocodingProvider,
     private readonly index: PlaceIndexRepository,
-    private readonly cache: CacheService,
+    private readonly cache: RedisCacheService,
     private readonly dataset: DatasetService,
-    @Inject(CONFIG) private readonly config: GatewayEnv
+    @Inject(CONFIG) private readonly config: GatewayConfigDto
   ) {}
 
   async search(dto: SearchQueryDto): Promise<ApiResult<GeocodingResult[]>> {
@@ -56,7 +48,7 @@ export class GeocodingService {
     const bbox = parseBbox(dto.bbox);
     const near = dto.lat !== undefined && dto.lon !== undefined ? { lat: dto.lat, lon: dto.lon } : undefined;
     const version = (await this.dataset.manifest()).version;
-    const key = CacheService.key('search', version, [q, dto.lang, dto.limit, bbox, dto.province?.toLowerCase(), near && [round(near.lat, 2), round(near.lon, 2)]]);
+    const key = RedisCacheService.key('search', version, [q, dto.lang, dto.limit, bbox, dto.province?.toLowerCase(), near && [round(near.lat, 2), round(near.lon, 2)]]);
     const [data, cached] = await this.cache.wrap('search', key, TTL.search, () => this.searchUncached(q, dto, bbox, near));
     return new ApiResult(data, { datasetVersion: version, cached, query: q });
   }
@@ -76,7 +68,7 @@ export class GeocodingService {
     const viewbox = limitTo ?? (near ? ([near.lon - 0.25, near.lat - 0.25, near.lon + 0.25, near.lat + 0.25] as [number, number, number, number]) : undefined);
     const [fromEngine, fromIndex] = await Promise.all([
       this.engine.search(q, { lang, limit: fetchN, countryCodes: this.config.GEOCODER_COUNTRY_CODES, viewbox, bounded: !!limitTo }),
-      this.index.suggest(q, province ? 40 : fetchN, near)
+      this.index.$suggest(q, province ? 40 : fetchN, near)
     ]);
     const indexed = limitTo ? fromIndex.filter(c => inBounds(c, limitTo)) : fromIndex;
 
@@ -93,7 +85,7 @@ export class GeocodingService {
     indexed.forEach(add);
 
     await this.placeBoundariesInsideUnits(ordered);
-    const admin = await this.index.adminLookup(ordered);
+    const admin = await this.index.$adminLookup(ordered);
     let picked = ordered.map((c, i) => ({ c, admin: admin[i] }));
     if (province) picked = picked.filter(p => p.admin.find(r => r.level === 1)?.pcode === province.pcode);
     picked = picked.slice(0, dto.limit);
@@ -101,7 +93,7 @@ export class GeocodingService {
   }
 
   private async findProvince(wanted: string): Promise<Province> {
-    const found = (await this.index.provinces()).find(p => matchesProvince([p], wanted));
+    const found = (await this.index.$provinces()).find(p => matchesProvince([p], wanted));
     if (!found) {
       throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.VALIDATION_FAILED, `Unknown province '${wanted}'`, [
         { field: 'province', errors: ['province must be a province name (English or Khmer), national code or pcode'] }
@@ -114,11 +106,11 @@ export class GeocodingService {
     const q = normalizeQuery(dto.q);
     const near = dto.lat !== undefined && dto.lon !== undefined ? { lat: dto.lat, lon: dto.lon } : undefined;
     const version = (await this.dataset.manifest()).version;
-    const key = CacheService.key('autocomplete', version, [q, dto.lang, dto.limit, near && [round(near.lat, 2), round(near.lon, 2)]]);
+    const key = RedisCacheService.key('autocomplete', version, [q, dto.lang, dto.limit, near && [round(near.lat, 2), round(near.lon, 2)]]);
     const [data, cached] = await this.cache.wrap('autocomplete', key, TTL.autocomplete, async () => {
       if (q.length < 2) return [];
-      const found = await this.index.suggest(q, dto.limit, near);
-      const admin = await this.index.adminLookup(found);
+      const found = await this.index.$suggest(q, dto.limit, near);
+      const admin = await this.index.$adminLookup(found);
       // Light results: admin units only (no engine round trips), so typing stays fast.
       return this.toResults(found.map((c, i) => ({ c, admin: admin[i] })), dto.lang, false);
     });
@@ -131,9 +123,9 @@ export class GeocodingService {
       throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.OUT_OF_COVERAGE, `The point is outside the ${manifest.region_name ?? manifest.region} map`);
     }
     const point = { lat: round(dto.lat), lon: round(dto.lon) };
-    const key = CacheService.key('reverse', manifest.version, [point.lat, point.lon, dto.lang]);
+    const key = RedisCacheService.key('reverse', manifest.version, [point.lat, point.lon, dto.lang]);
     const [data, cached] = await this.cache.wrap('reverse', key, TTL.reverse, async (): Promise<ReverseResult> => {
-      const [place, [admin]] = await Promise.all([this.engine.reverse(point.lat, point.lon, dto.lang), this.index.adminLookup([point])]);
+      const [place, [admin]] = await Promise.all([this.engine.reverse(point.lat, point.lon, dto.lang), this.index.$adminLookup([point])]);
       const own = place ? await this.ownTags(place) : null;
       const { address, sources } = normalizeAddress({ lang: dto.lang, nominatimAddress: place?.engineAddress, ownTags: own, admin });
       return {
@@ -160,7 +152,7 @@ export class GeocodingService {
   private async placeBoundariesInsideUnits(candidates: PlaceCandidate[]) {
     const boundaries = candidates.filter(c => c.osmType === 'R' && isAdminBoundary(c));
     if (!boundaries.length) return;
-    const moved = await this.index.unitPointsForRelations(boundaries);
+    const moved = await this.index.$unitPointsForRelations(boundaries);
     for (const c of boundaries) {
       const p = moved.get(c.osmId);
       if (p) Object.assign(c, { lat: p.lat, lon: p.lon });

@@ -7,7 +7,7 @@ import { databaseUrl, TypeOrmConfig } from './typeorm.dto';
 
 /**
  * Connection options for Postgres (the app database), from the settings in typeorm.dto.ts.
- * The schemas belong to their owners (pipeline SQL, ApiKeyRepository.ensureSchema), so TypeORM
+ * The schemas belong to their owners (pipeline SQL, ApiKeyRepository.$ensureSchema), so TypeORM
  * never synchronizes or migrates.
  */
 @Injectable()

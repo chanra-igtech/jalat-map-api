@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { HealthCheckService, HealthIndicatorService } from '@nestjs/terminus';
 
-import { registry } from '@common';
+import { registry } from '@lib/prometheus';
 import { LiveStatusDto, Probe } from './health.dto';
 
 /** The dependency probes of this app (gateway or admin), given to HealthModule.register(). */

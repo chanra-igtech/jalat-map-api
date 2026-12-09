@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { Upstream } from '@common';
-import { CONFIG, GatewayEnv } from '@lib/config';
+import { CONFIG, GatewayConfigDto } from '@lib/config';
 import { OPTIMIZATION_PROVIDER, ROUTING_PROVIDER } from './providers/routing.provider';
 import { ValhallaAdapter } from './providers/valhalla.adapter';
 import { VroomAdapter } from './providers/vroom.adapter';
@@ -19,13 +19,13 @@ import { RoutingService } from './routing.service';
     {
       provide: ROUTING_PROVIDER,
       inject: [CONFIG],
-      useFactory: (config: GatewayEnv) =>
+      useFactory: (config: GatewayConfigDto) =>
         new ValhallaAdapter(new Upstream('valhalla', config.VALHALLA_URL, { timeoutMs: config.UPSTREAM_TIMEOUT_MS }))
     },
     {
       provide: OPTIMIZATION_PROVIDER,
       inject: [CONFIG],
-      useFactory: (config: GatewayEnv) =>
+      useFactory: (config: GatewayConfigDto) =>
         new VroomAdapter(new Upstream('vroom', config.VROOM_URL, { timeoutMs: config.UPSTREAM_TIMEOUT_MS }), config.OPTIMIZATION_TIMEOUT_MS)
     }
   ],

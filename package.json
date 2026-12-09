@@ -9,9 +9,10 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
-    "start:gateway": "node dist/api/gateway/main.js",
-    "start:admin": "node dist/api/admin/main.js",
-    "dev:gateway": "yarn build && node --enable-source-maps dist/api/gateway/main.js",
+    "start:gateway": "node dist/main.js",
+    "start:admin": "node dist/main-admin.js",
+    "dev:gateway": "yarn build && node --enable-source-maps dist/main.js",
+    "dev:admin": "yarn build && PORT=3001 node --enable-source-maps dist/main-admin.js",
     "test": "jest",
     "test:e2e": "jest --config e2e/jest-e2e.json --runInBand",
     "lint": "tsc -p tsconfig.json --noEmit"
@@ -32,6 +33,7 @@
   },
   "dependencies": {
     "@nestjs/common": "^11",
+    "@nestjs/config": "^4",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",
     "@nestjs/swagger": "^11",

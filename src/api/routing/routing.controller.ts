@@ -1,8 +1,7 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
-import { RequireScope } from '@api/auth/api-key.guard';
-import { ApiErrors, envelopeExample } from '@common';
+import { ApiErrors, envelopeExample, RequireScope } from '@common';
 import { EXAMPLES } from '@api/examples';
 import { MatrixRequestDto, OptimizeRequestDto, RouteRequestDto } from './routing.dto';
 import { RoutingService } from './routing.service';

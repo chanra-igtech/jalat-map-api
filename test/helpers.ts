@@ -1,7 +1,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { Manifest, Upstream } from '@common';
+import { Upstream } from '@common';
+import { Manifest } from '@lib/dataset';
 
 export const fixture = <T = any>(name: string): T => JSON.parse(readFileSync(join(__dirname, 'fixtures', name), 'utf8'));
 
@@ -23,7 +24,7 @@ export const upstream = (name: string, routes: [RegExp, number, unknown][]) => {
   return { http: new Upstream(name, `http://${name}`, { timeoutMs: 1000, fetchImpl: f.impl }), calls: f.calls };
 };
 
-/** CacheService stand-in: always computes. */
+/** RedisCacheService stand-in: always computes. */
 export const noCache = { wrap: async <T>(_ns: string, _k: string, _ttl: number, f: () => Promise<T>) => [await f(), false] as [T, boolean] } as any;
 
 export const MANIFEST: Manifest = {

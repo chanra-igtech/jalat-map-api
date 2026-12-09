@@ -1,20 +1,27 @@
 import { DynamicModule, Global, Module } from '@nestjs/common';
+import { ConfigModule as _ConfigModule } from '@nestjs/config';
 
-import { CommonEnv } from './config.dto';
+import { ConfigDto } from './config.dto';
 import { CONFIG, ConfigService } from './config.service';
 
 /**
  * The app's validated settings for every module: inject ConfigService, or the settings object
- * itself with @Inject(CONFIG). main.ts loads them (ConfigService.load) and passes them here.
+ * itself with @Inject(CONFIG). For local runs, `.env` in the working directory is loaded into
+ * process.env when this file is imported (values already set win); containers have no .env.
  */
 @Global()
-@Module({})
+@Module({
+  imports: [_ConfigModule.forRoot({})],
+  providers: [ConfigService],
+  exports: [ConfigService]
+})
 export class ConfigModule {
-  static forRoot(config: CommonEnv): DynamicModule {
+  /** `cls`: GatewayConfigDto or AdminConfigDto. */
+  static forRoot(cls: new () => ConfigDto): DynamicModule {
     return {
       module: ConfigModule,
-      providers: [{ provide: CONFIG, useValue: config }, ConfigService],
-      exports: [CONFIG, ConfigService]
+      providers: [{ provide: CONFIG, useFactory: () => ConfigService.load(cls) }],
+      exports: [CONFIG]
     };
   }
 }

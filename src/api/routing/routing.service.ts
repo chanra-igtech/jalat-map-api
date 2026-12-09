@@ -1,18 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 
-import {
-  ApiResult,
-  AppError,
-  ErrorCode,
-  LatLon,
-  encodePolyline,
-  inBounds,
-  round,
-  CacheService,
-  DatasetService,
-  Manifest
-} from '@common';
-import { CONFIG, GatewayEnv } from '@lib/config';
+import { ApiResult, AppError, ErrorCode, LatLon, encodePolyline, inBounds, round } from '@common';
+import { CONFIG, GatewayConfigDto } from '@lib/config';
+import { DatasetService, Manifest } from '@lib/dataset';
+import { RedisCacheService } from '@lib/ioredis';
 import {
   CostingProfile,
   EngineRoute,
@@ -44,8 +35,8 @@ export class RoutingService {
     @Inject(ROUTING_PROVIDER) private readonly router: RoutingProvider,
     @Inject(OPTIMIZATION_PROVIDER) private readonly optimizer: OptimizationProvider,
     private readonly dataset: DatasetService,
-    private readonly cache: CacheService,
-    @Inject(CONFIG) private readonly config: GatewayEnv
+    private readonly cache: RedisCacheService,
+    @Inject(CONFIG) private readonly config: GatewayConfigDto
   ) {}
 
   /** The profile as shipped with the active graph; ETA_FACTOR_* env settings override eta_factor. */
@@ -97,7 +88,7 @@ export class RoutingService {
     const { profile, manifest } = await this.profile(dto.profile);
     this.checkCoverage(manifest, waypoints.map((w, i) => ({ p: w, field: fields[i] })));
 
-    const key = CacheService.key('route', manifest.version, [
+    const key = RedisCacheService.key('route', manifest.version, [
       dto.profile,
       profile.etaFactor,
       dto.instructions,

@@ -12,28 +12,28 @@ export class ApiKeysService implements OnModuleInit {
   constructor(private readonly keys: ApiKeyRepository) {}
 
   async onModuleInit() {
-    await this.keys.ensureSchema();
+    await this.keys.$ensureSchema();
   }
 
   /** The key is returned only here; only its hash is stored. */
   async create(body: CreateApiKeyDto): Promise<ApiKeyRecord & { key: string }> {
-    const { key, record } = await this.keys.create(body);
+    const { key, record } = await this.keys.$create(body);
     return { ...record, key };
   }
 
   list(): Promise<ApiKeyRecord[]> {
-    return this.keys.list();
+    return this.keys.$list();
   }
 
   async get(id: string): Promise<ApiKeyRecord> {
-    return (await this.keys.get(id)) ?? Promise.reject(notFound());
+    return (await this.keys.$get(id)) ?? Promise.reject(notFound());
   }
 
   async update(id: string, body: UpdateApiKeyDto): Promise<ApiKeyRecord> {
-    return (await this.keys.update(id, body)) ?? Promise.reject(notFound());
+    return (await this.keys.$update(id, body)) ?? Promise.reject(notFound());
   }
 
   async revoke(id: string): Promise<ApiKeyRecord> {
-    return (await this.keys.revoke(id)) ?? Promise.reject(notFound());
+    return (await this.keys.$revoke(id)) ?? Promise.reject(notFound());
   }
 }

@@ -2,8 +2,8 @@
 
 The public map API (gateway) and the internal admin service of the Jalat Map platform, in one NestJS image: `map-api`.
 
-- **gateway** (`node dist/api/gateway/main.js`): `/api/v1/...` with geocoding, routing, matrix, optimisation, styles and metadata. Swagger is at `/api/docs`.
-- **admin** (`node dist/api/admin/main.js`, port 3001): API keys, datasets and pipeline history. Internal only.
+- **gateway** (`node dist/main.js`): `/api/v1/...` with geocoding, routing, matrix, optimisation, styles and metadata. Swagger is at `/api/docs`.
+- **admin** (`node dist/main-admin.js`, port 3001): API keys, datasets and pipeline history. Internal only.
 
 The server, the stack file, settings, secrets and the engines (Nominatim, Valhalla, VROOM, Martin) belong to jalat-map-config. This repository only builds the image and chooses its version.
 
@@ -26,42 +26,58 @@ Every feature with a controller has the same four files, in `src/api/<feature>/`
 - `<feature>.dto.ts` for request and response shapes, validated by class-validator
 - `<feature>.module.ts` for wiring
 
-Database and Redis access lives in `src/repositories/`, and the tables are TypeORM entities in `src/entities/`, the same as in Jalat-Order-Service.
+The layout follows Jalat-Order-Service: `src/main.ts` + `app.module.ts` at the root, features in `src/api/`, shared code in `src/common/` (by kind), integrations in `src/lib/<name>`, tables in `src/entities/` and data access in `src/repositories/`. Unlike Order there are two apps in one image, because the admin service must stay off the public network: `main.ts` (gateway) and `main-admin.ts` (admin).
 
 Import across folders with the path aliases (also as in Order): `@api/<feature>/...`, `@common`, `@entities`, `@lib/<name>`, `@repositories`. Inside one feature folder, one lib folder, or `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
 
 ```
 src/
+  main.ts, app.module.ts                 gateway (dist/main.js): ApiModule + health probes + ApiKeyGuard
+  main-admin.ts, admin.module.ts         admin service, port 3001 (dist/main-admin.js): AdminApiModule + AdminTokenGuard
   api/
-    gateway/main.ts, gateway.module.ts   public API app (dist/api/gateway/main.js): imports map, geocoding, routing, health
-    admin/main.ts, admin.module.ts       internal admin app, port 3001 (dist/api/admin/main.js): imports api-keys, datasets, health
-    auth/                                api-key.guard.ts (gateway), admin-token.guard.ts (admin)
+    api.module.ts                        the gateway's features: map, geocoding, routing
+    admin-api.module.ts                  the admin service's features: api-keys, datasets
     map/                                 /map/styles, /map/metadata
     geocoding/                           /geocoding/search, /reverse, /autocomplete
       normalizer/                        query clean-up (Khmer digits, aliases), Cambodian address building
       providers/                         GeocodingProvider interface + NominatimAdapter
     routing/                             /routing/route, /matrix, /optimize
       providers/                         RoutingProvider / OptimizationProvider + ValhallaAdapter, VroomAdapter
-    health/                              /health, /health/live, /metrics (both apps)
+    health/                              /health, /health/live, /metrics (both apps); freshness.metrics.ts (gateway)
     api-keys/                            admin: /admin/v1/api-keys
     datasets/                            admin: /admin/v1/datasets, /pipeline/history
     examples/                            real responses shown as Swagger examples
-  lib/
-    config/                              ConfigModule (global) and ConfigService: env vars validated at start-up
-                                         (config.dto.ts: CommonEnv, GatewayEnv, AdminEnv), NAME_FILE secrets, .env
-    typeorm/                             TypeOrmModule (global): the Postgres connection (typeorm.dto.ts: DATABASE_*
-                                         settings; typeorm.service.ts: connection options) and a Repository<Entity> for every entity
+  common/                                shared code, one folder per kind, all exported by index.ts (@common)
+    classes/                             ApiResult, LatLonDto, Upstream (HTTP client with timeout + circuit breaker)
+    constants/                           ErrorCode (clients branch on it: never rename one)
+    decorators/                          @RequireScope (API-key scope), @RawResponse (no envelope)
+    exceptions/                          AppError, validationError (422), AppExceptionFilter (error envelope)
+    guards/                              ApiKeyGuard (gateway), AdminTokenGuard (admin)
+    interceptors/                        EnvelopeInterceptor ({statusCode, message, data, meta})
+    middlewares/                         request id, access log, HTTP metrics
+    swagger/                             swagger.config.ts (setup), swagger.decorator.ts (@ApiErrors, examples)
+    types/                               envelope and request types
+    utils/                               bootstrap.ts (createApp, shared by both apps), geo.ts
+  lib/                                   one folder per integration, each with its own module and settings
+    config/                              ConfigModule (global, loads .env via @nestjs/config) and ConfigService;
+                                         config.dto.ts: ConfigDto, GatewayConfigDto, AdminConfigDto; NAME_FILE secrets
+    ioredis/                             IORedisModule (global): the client (@InjectIORedis()), RedisCacheService;
+                                         ioredis.dto.ts: REDIS_URL
+    typeorm/                             TypeOrmModule (global): the Postgres connection, a Repository<Entity> per
+                                         entity and every repository; typeorm.dto.ts: DATABASE_*; base.repository.ts
+    dataset/                             DatasetModule (global): the active dataset's manifest.json
+    prometheus/                          metrics registry and shared metrics (served at /metrics)
+    winston-logger/                      createLogger: JSON logs on stdout
   entities/                              TypeORM entities, one per table, exported by index.ts (ENTITIES)
-    api-key.entity.ts                    api.keys (owned here; created by ApiKeyRepository.ensureSchema)
+    api-key.entity.ts                    api.keys (owned here; created by ApiKeyRepository.$ensureSchema)
     admin-unit.entity.ts                 admin.units (read-only; created by the pipeline)
     index-info.entity.ts                 geocoding.index_info (read-only; created by the pipeline)
-  repositories/                          data access, provided by RepositoriesModule (index.ts re-exports)
-    api-key.repository.ts                api.keys through TypeORM (+ Redis lookup cache, rate counters)
+  repositories/                          data access; each extends BaseRepository<Entity>, custom methods start
+                                         with `$` (as in Order); index.ts lists them in REPOSITORIES
+    api-key.repository.ts                api.keys (+ Redis lookup cache, rate counters)
     place-index.repository.ts            name index and official admin boundaries built by the pipeline
     interfaces/                          everything besides the classes: <name>.interface.ts with types, raw row
                                          shapes, SQL constants and helpers (imported as `import * as I from ...`)
-  common/                                response envelope, error codes, upstream
-                                         HTTP client with timeout + circuit breaker, Swagger, logging, metrics
 test/                                    unit tests; fixtures/ holds recorded engine responses
 e2e/                                     end-to-end tests against the running stack
 ```
@@ -109,16 +125,16 @@ To try a change quickly, rebuild with the `docker compose ... up -d --build gate
   5. Refresh the Swagger examples: `GATEWAY_URL=http://localhost:8080/api/v1 API_KEY=jmk_... node scripts/capture-examples.mjs`.
 - **New feature.**
   1. Create `src/api/<feature>/` with `<feature>.controller.ts`, `.service.ts`, `.dto.ts` and `.module.ts`.
-  2. Import the module in `gateway.module.ts` (public) or `admin.module.ts` (internal).
-  3. If it reads the database, add a repository in `src/repositories/` (the class only; its types go in `interfaces/<name>.interface.ts`), register it in `repositories.module.ts` and export it from `index.ts`.
+  2. Import the module in `src/api/api.module.ts` (gateway) or `src/api/admin-api.module.ts` (admin).
+  3. If it reads the database, add a repository in `src/repositories/` (the class only; its types go in `interfaces/<name>.interface.ts`), extend `BaseRepository<Entity>`, prefix its methods with `$`, and add it to `REPOSITORIES` in `index.ts`. lib/typeorm provides it to the whole app.
 - **New table.**
   1. Add `src/entities/<name>.entity.ts` (`@Entity({ schema, name })`, snake_case columns mapped to camelCase properties with `name:`) and list it in `ENTITIES` in `src/entities/index.ts`. `lib/typeorm` registers everything in `ENTITIES`, so its repository can be injected anywhere.
   2. TypeORM never creates or changes tables (`synchronize: false`). Create the table in the SQL of whoever owns it: the pipeline (`jalat-map-config/pipeline/sql/`) or, for API-owned tables, a schema constant run at admin start-up, like `API_KEYS_SCHEMA`.
-  3. Use the entity's repository (`@InjectRepository(XEntity)`) for plain reads and writes. PostGIS functions and lateral joins stay raw SQL through `DataSource.query`.
+  3. Plain reads and writes use TypeORM's methods on the repository (`this.findOneBy`, `this.createQueryBuilder`); another table's entity through `this.manager.getRepository(XEntity)`. PostGIS functions and lateral joins stay raw SQL through `this.$runSQL(sql, { name })`.
 - **New setting.**
-  1. Add it to `src/lib/config/config.dto.ts` (`CommonEnv`, `GatewayEnv` or `AdminEnv`) with a validation rule and a default where one makes sense, and to `.env.example`. A setting that only one lib uses goes in that lib's own DTO, like `src/lib/typeorm/typeorm.dto.ts`, validated with `configService.validate('<Module>', <Dto>)`.
+  1. Add it to `src/lib/config/config.dto.ts` (`ConfigDto`, `GatewayConfigDto` or `AdminConfigDto`) with a validation rule and a default where one makes sense, and to `.env.example`. A setting that only one lib uses goes in that lib's own DTO, like `src/lib/typeorm/typeorm.dto.ts`, validated with `configService.validate('<Module>', <Dto>)`.
   2. In jalat-map-config, add it to `deploy/stack.yml`, `deploy/stack.env.example` and `deploy/docker-compose.yml`, and release that first.
-- **New error case.** Use or add a code in `src/common/errors.ts`. Clients branch on `errorCode`, so never rename an existing one.
+- **New error case.** Use or add a code in `src/common/constants/error-code.constant.ts` and throw an `AppError`. Clients branch on `errorCode`, so never rename an existing one.
 - **Address fields.** A field with no source stays `null`. Never guess. Each field records where it came from (`osm` or `cod-ab`).
 
 ### Rules

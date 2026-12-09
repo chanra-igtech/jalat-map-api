@@ -25,10 +25,10 @@ function geocoder(engineResults: PlaceCandidate[], indexResults: PlaceCandidate[
     status: jest.fn()
   };
   const index = {
-    suggest: jest.fn(async () => indexResults),
-    adminLookup: jest.fn(async (pts: { lat: number }[]) => pts.map(admin)),
-    unitPointsForRelations: jest.fn(async () => moved),
-    provinces: jest.fn(async () => [
+    $suggest: jest.fn(async () => indexResults),
+    $adminLookup: jest.fn(async (pts: { lat: number }[]) => pts.map(admin)),
+    $unitPointsForRelations: jest.fn(async () => moved),
+    $provinces: jest.fn(async () => [
       { ...PHNOM_PENH, bbox: [104.7, 11.4, 105.1, 11.8] },
       { ...RATANAKIRI, bbox: [106.5, 13.2, 107.7, 14.7] }
     ])

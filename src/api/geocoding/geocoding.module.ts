@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { Upstream } from '@common';
-import { CONFIG, GatewayEnv } from '@lib/config';
-import { RepositoriesModule } from '@repositories';
+import { CONFIG, GatewayConfigDto } from '@lib/config';
 import { GeocodingController } from './geocoding.controller';
 import { GeocodingService } from './geocoding.service';
 import { GEOCODING_PROVIDER } from './providers/geocoding.provider';
@@ -13,14 +12,13 @@ import { NominatimAdapter } from './providers/nominatim.adapter';
  * Nominatim, write another adapter and provide it here. Exported for health probes and metrics.
  */
 @Module({
-  imports: [RepositoriesModule],
   controllers: [GeocodingController],
   providers: [
     GeocodingService,
     {
       provide: GEOCODING_PROVIDER,
       inject: [CONFIG],
-      useFactory: (config: GatewayEnv) =>
+      useFactory: (config: GatewayConfigDto) =>
         new NominatimAdapter(new Upstream('nominatim', config.NOMINATIM_URL, { timeoutMs: config.UPSTREAM_TIMEOUT_MS }))
     }
   ],

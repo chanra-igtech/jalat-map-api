@@ -1,19 +1,19 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { existsSync, readFileSync } from 'fs';
+import { readFileSync } from 'fs';
 
-import { CommonEnv } from './config.dto';
+import { ConfigDto } from './config.dto';
 
-/** The app's validated settings (GatewayEnv or AdminEnv), for @Inject(CONFIG). */
+/** The app's validated settings (GatewayConfigDto or AdminConfigDto), for @Inject(CONFIG). */
 export const CONFIG = Symbol('CONFIG');
 
 /**
- * Validates process.env against `cls`; throws with the list of problems if invalid.
+ * Validates `env` against `cls`; throws with the list of problems if invalid.
  * `NAME_FILE=/run/secrets/x` reads NAME from that file (Docker secrets); NAME itself wins if set.
  * `module` names the caller in the error log, e.g. 'TypeOrmModule'.
  */
-export function loadConfig<T extends object>(cls: new () => T, env: NodeJS.ProcessEnv = process.env, module = 'Config'): T {
+export function loadConfig<T extends object>(cls: new () => T, env: NodeJS.ProcessEnv = process.env, module = 'ConfigModule'): T {
   const raw: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(env)) if (v !== undefined && v !== '') raw[k] = v;
   for (const [k, path] of Object.entries(raw)) {
@@ -36,20 +36,18 @@ export function loadConfig<T extends object>(cls: new () => T, env: NodeJS.Proce
 }
 
 /**
- * Environment config, as in Jalat-Order-Service: `env` holds the app's settings, and a lib
+ * Environment config, as in Jalat-Order-Service: `env` holds the app's settings, and each lib
  * validates its own with `validate('TypeOrmModule', TypeOrmConfig)`.
  */
 @Injectable()
-export class ConfigService<T extends CommonEnv = CommonEnv> {
+export class ConfigService<T extends ConfigDto = ConfigDto> {
   constructor(@Inject(CONFIG) readonly env: T) {}
 
   /**
-   * Reads the app's settings before Nest starts (the logger level and port come from them).
-   * For local runs outside Docker, a `.env` file in the working directory is read first; values
-   * already in the environment win. Containers have no .env and use their environment only.
+   * Validates the app's settings. main.ts calls it before Nest starts (the logger level and port
+   * come from it); ConfigModule calls it again for injection. `.env` is already loaded by then.
    */
-  static load<T extends CommonEnv>(cls: new () => T): T {
-    if (existsSync('.env')) process.loadEnvFile('.env');
+  static load<T extends ConfigDto>(cls: new () => T): T {
     return loadConfig(cls);
   }
 

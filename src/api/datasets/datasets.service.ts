@@ -3,14 +3,14 @@ import { promises as fs } from 'fs';
 import { join } from 'path';
 
 import { AppError, ErrorCode } from '@common';
-import { AdminEnv, CONFIG } from '@lib/config';
+import { AdminConfigDto, CONFIG } from '@lib/config';
 
 const versionNotFound = () => new AppError(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, 'Version not found');
 
 /** Read-only view of /map-data: versions, manifests, validation reports, pipeline history. */
 @Injectable()
 export class DatasetsService {
-  constructor(@Inject(CONFIG) private readonly config: AdminEnv) {}
+  constructor(@Inject(CONFIG) private readonly config: AdminConfigDto) {}
 
   private regionDir(region?: string) {
     return join(this.config.MAP_DATA_DIR, region ?? this.config.REGION);
