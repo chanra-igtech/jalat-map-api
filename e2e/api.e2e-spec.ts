@@ -180,9 +180,15 @@ describe('common places', () => {
   it('tiles through the edge: public, protobuf, empty below z8, 422 outside the grid', async () => {
     const low = await api().get('/tiles/common-places/5/25/14');
     expect(low.status).toBe(204);
-    const pp = await api().get('/tiles/common-places/14/12966/7662'); // Phnom Penh centre
+    const pp = await api().get('/tiles/common-places/14/12966/7662').responseType('blob'); // Phnom Penh centre
     expect([200, 204]).toContain(pp.status);
-    if (pp.status === 200) expect(pp.headers['content-type']).toContain('application/x-protobuf');
+    if (pp.status === 200) {
+      expect(pp.headers['content-type']).toContain('application/x-protobuf');
+      // Raw Mapbox Vector Tile bytes: the first field is a layer (field 3, length-delimited = 0x1a).
+      const body = pp.body as Buffer;
+      expect(body[0]).toBe(0x1a);
+      expect(body.toString('latin1')).toContain('common_places');
+    }
     expect(pp.headers['access-control-allow-origin']).toBeDefined();
     expect((await api().get('/tiles/common-places/3/9/0')).status).toBe(422);
   });

@@ -1,4 +1,4 @@
-import { Controller, Get, Header, HttpStatus, Param, Res } from '@nestjs/common';
+import { Controller, Get, Header, HttpStatus, Param, Res, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 
@@ -33,7 +33,7 @@ export class CommonPlacesController {
       res.status(HttpStatus.NO_CONTENT);
       return undefined;
     }
-    res.type('application/x-protobuf');
-    return tile;
+    // StreamableFile sends the bytes as they are; a returned Buffer would be serialised as JSON.
+    return new StreamableFile(tile, { type: 'application/x-protobuf', length: tile.length });
   }
 }
