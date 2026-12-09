@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
-import { createApp } from '../common/bootstrap';
-import { AdminEnv, loadConfig } from '../common/config';
-import { createLogger } from '../common/observability';
+import { createApp } from '../../common/bootstrap';
+import { AdminEnv, loadConfig } from '../../common/config';
+import { createLogger } from '../../common/observability';
 import { AdminModule } from './admin.module';
 
 async function main() {

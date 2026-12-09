@@ -1,9 +1,9 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
-import { RequireScope } from '../../auth/api-key.guard';
+import { RequireScope } from '../auth/api-key.guard';
 import { ApiErrors, envelopeExample } from '../../common/swagger';
-import { EXAMPLES } from '../../examples';
+import { EXAMPLES } from '../examples';
 import { StylesQueryDto } from './map.dto';
 import { MapService } from './map.service';
 

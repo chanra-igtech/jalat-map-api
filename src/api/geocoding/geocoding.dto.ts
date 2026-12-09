@@ -104,7 +104,7 @@ export class ReverseQueryDto extends LangQuery {
   lon: number;
 }
 
-/** Response shapes (documented in Swagger through the examples in src/examples). */
+/** Response shapes (documented in Swagger through the examples in src/api/examples). */
 export interface GeocodingResult {
   /** OSM object: N(ode), W(ay) or R(elation) + id, e.g. W377373297 */
   id: string;

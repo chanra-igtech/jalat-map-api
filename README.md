@@ -2,8 +2,8 @@
 
 The public map API (gateway) and the internal admin service of the Jalat Map platform, in one NestJS image: `map-api`.
 
-- **gateway** (`node dist/gateway/main.js`): `/api/v1/...` with geocoding, routing, matrix, optimisation, styles and metadata. Swagger is at `/api/docs`.
-- **admin** (`node dist/admin/main.js`, port 3001): API keys, datasets and pipeline history. Internal only.
+- **gateway** (`node dist/api/gateway/main.js`): `/api/v1/...` with geocoding, routing, matrix, optimisation, styles and metadata. Swagger is at `/api/docs`.
+- **admin** (`node dist/api/admin/main.js`, port 3001): API keys, datasets and pipeline history. Internal only.
 
 The server, the stack file, settings, secrets and the engines (Nominatim, Valhalla, VROOM, Martin) belong to jalat-map-config. This repository only builds the image and chooses its version.
 
@@ -30,7 +30,10 @@ Database and Redis access lives in `src/repositories/`, the same as in Jalat-Ord
 
 ```
 src/
-  api/                                   features (one folder each: controller, service, dto, module)
+  api/
+    gateway/main.ts, gateway.module.ts   public API app (dist/api/gateway/main.js): imports map, geocoding, routing, health
+    admin/main.ts, admin.module.ts       internal admin app, port 3001 (dist/api/admin/main.js): imports api-keys, datasets, health
+    auth/                                api-key.guard.ts (gateway), admin-token.guard.ts (admin)
     map/                                 /map/styles, /map/metadata
     geocoding/                           /geocoding/search, /reverse, /autocomplete
       normalizer/                        query clean-up (Khmer digits, aliases), Cambodian address building
@@ -40,15 +43,12 @@ src/
     health/                              /health, /health/live, /metrics (both apps)
     api-keys/                            admin: /admin/v1/api-keys
     datasets/                            admin: /admin/v1/datasets, /pipeline/history
+    examples/                            real responses shown as Swagger examples
   repositories/                          data access, provided by RepositoriesModule
     api-key.repository.ts                api.keys table (+ Redis lookup cache, rate counters)
     place-index.repository.ts            name index and official admin boundaries built by the pipeline
-  auth/                                  api-key.guard.ts (gateway), admin-token.guard.ts (admin)
-  gateway/main.ts, gateway.module.ts     public API app: imports map, geocoding, routing, health
-  admin/main.ts, admin.module.ts         internal admin app (port 3001): imports api-keys, datasets, health
   common/                                config (env validation), response envelope, error codes, upstream
                                          HTTP client with timeout + circuit breaker, Swagger, logging, metrics
-  examples/                              real responses shown as Swagger examples
 test/                                    unit tests; fixtures/ holds recorded engine responses
 e2e/                                     end-to-end tests against the running stack
 ```

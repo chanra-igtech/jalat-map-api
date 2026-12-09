@@ -3,7 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
-import { ApiKeyGuard, RequireScope } from '../src/auth/api-key.guard';
+import { ApiKeyGuard, RequireScope } from '../src/api/auth/api-key.guard';
 import { ApiKeyRecord, ApiKeyRepository } from '../src/repositories/api-key.repository';
 import { createApp } from '../src/common/bootstrap';
 import { ApiResult } from '../src/common/envelope';

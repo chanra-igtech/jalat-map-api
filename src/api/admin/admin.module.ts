@@ -3,13 +3,13 @@ import { APP_GUARD } from '@nestjs/core';
 import Redis from 'ioredis';
 import { Pool } from 'pg';
 
-import { ApiKeysModule } from '../api/api-keys/api-keys.module';
-import { DatasetsModule } from '../api/datasets/datasets.module';
-import { Probe } from '../api/health/health.dto';
-import { HealthModule } from '../api/health/health.module';
+import { ApiKeysModule } from '../api-keys/api-keys.module';
+import { DatasetsModule } from '../datasets/datasets.module';
+import { Probe } from '../health/health.dto';
+import { HealthModule } from '../health/health.module';
 import { AdminTokenGuard } from '../auth/admin-token.guard';
-import { AdminEnv } from '../common/config';
-import { DatasetService, InfraModule, PG_POOL, REDIS } from '../common/infra';
+import { AdminEnv } from '../../common/config';
+import { DatasetService, InfraModule, PG_POOL, REDIS } from '../../common/infra';
 
 /** map-admin-service: internal network only. API keys, datasets, pipeline history. */
 @Module({})

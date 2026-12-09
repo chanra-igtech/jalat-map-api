@@ -3,23 +3,23 @@ import { APP_GUARD } from '@nestjs/core';
 import Redis from 'ioredis';
 import { Pool } from 'pg';
 
-import { GeocodingModule } from '../api/geocoding/geocoding.module';
-import { GeocodingProvider, GEOCODING_PROVIDER } from '../api/geocoding/providers/geocoding.provider';
-import { Probe } from '../api/health/health.dto';
-import { HealthModule } from '../api/health/health.module';
-import { MapModule } from '../api/map/map.module';
+import { GeocodingModule } from '../geocoding/geocoding.module';
+import { GeocodingProvider, GEOCODING_PROVIDER } from '../geocoding/providers/geocoding.provider';
+import { Probe } from '../health/health.dto';
+import { HealthModule } from '../health/health.module';
+import { MapModule } from '../map/map.module';
 import {
   OPTIMIZATION_PROVIDER,
   OptimizationProvider,
   ROUTING_PROVIDER,
   RoutingProvider
-} from '../api/routing/providers/routing.provider';
-import { RoutingModule } from '../api/routing/routing.module';
+} from '../routing/providers/routing.provider';
+import { RoutingModule } from '../routing/routing.module';
 import { ApiKeyGuard } from '../auth/api-key.guard';
-import { CONFIG, GatewayEnv } from '../common/config';
-import { DatasetService, InfraModule, PG_POOL, REDIS } from '../common/infra';
-import { Upstream } from '../common/upstream';
-import { RepositoriesModule } from '../repositories/repositories.module';
+import { CONFIG, GatewayEnv } from '../../common/config';
+import { DatasetService, InfraModule, PG_POOL, REDIS } from '../../common/infra';
+import { Upstream } from '../../common/upstream';
+import { RepositoriesModule } from '../../repositories/repositories.module';
 import { FreshnessMetrics } from './freshness.metrics';
 
 /**

@@ -1,5 +1,5 @@
 import { registry } from '../src/common/observability';
-import { FreshnessMetrics } from '../src/gateway/freshness.metrics';
+import { FreshnessMetrics } from '../src/api/gateway/freshness.metrics';
 import { MANIFEST, fakeDataset } from './helpers';
 
 describe('FreshnessMetrics', () => {

@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
-import { createApp } from '../common/bootstrap';
-import { GatewayEnv, loadConfig } from '../common/config';
-import { createLogger } from '../common/observability';
+import { createApp } from '../../common/bootstrap';
+import { GatewayEnv, loadConfig } from '../../common/config';
+import { createLogger } from '../../common/observability';
 import { GatewayModule } from './gateway.module';
 
 async function main() {

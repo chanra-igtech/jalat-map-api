@@ -9,9 +9,9 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "start:gateway": "node dist/gateway/main.js",
-    "start:admin": "node dist/admin/main.js",
-    "dev:gateway": "tsc -p tsconfig.build.json && node --enable-source-maps dist/gateway/main.js",
+    "start:gateway": "node dist/api/gateway/main.js",
+    "start:admin": "node dist/api/admin/main.js",
+    "dev:gateway": "tsc -p tsconfig.build.json && node --enable-source-maps dist/api/gateway/main.js",
     "test": "jest",
     "test:e2e": "jest --config e2e/jest-e2e.json --runInBand",
     "lint": "tsc -p tsconfig.json --noEmit"
