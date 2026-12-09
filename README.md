@@ -23,10 +23,10 @@ ADMIN_TOKEN=<from deploy/.env> yarn test:e2e     # through the edge at http://lo
 
 ## Deploy
 
-- Push to `development` to deploy to the dev server, or to `master` for production (`.github/workflows/`).
+- Push to `development` to deploy to the dev server, to `uat` for the UAT server, or to `master` for production (`.github/workflows/`). Changes flow `development` → `uat` → `master`.
 - CI runs the tests, pushes `map-api:<sha>` to SWR, then runs `deploy.sh --set api=<sha>` on the node. That changes only the API's version.
 - Rollback, on the node: `sudo /opt/jalat-map/deploy/scripts/deploy.sh --set api=<earlier sha>`.
 
-Repository secrets are the same as the platform's: `DEV_*` and `PROD_*` (REGISTRY, SWR_ORG_NAME, REGION, ACCESS_KEY_ID, SWR_LOGIN_KEY, HOSTNAME, USERNAME, HUAWEI_PRIVATE_KEY).
+Repository secrets are the same as the platform's: `DEV_*`, `UAT_*` and `PROD_*` (REGISTRY, SWR_ORG_NAME, REGION, ACCESS_KEY_ID, SWR_LOGIN_KEY, HOSTNAME, USERNAME, HUAWEI_PRIVATE_KEY).
 
 A new environment variable or secret goes into the platform's `deploy/stack.yml` first and is deployed there. The release that uses it comes after.
