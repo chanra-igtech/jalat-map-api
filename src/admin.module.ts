@@ -11,7 +11,7 @@ import { DatasetModule, DatasetService } from '@lib/dataset';
 import { IOREDIS_TOKEN, IORedisModule } from '@lib/ioredis';
 import { TypeOrmModule } from '@lib/typeorm';
 
-import { AdminApiModule } from './api/admin-api.module';
+import { AdminApiModule } from './api/admin/admin.module';
 
 /** map-admin-service (main-admin.ts): internal network only. API keys, datasets, pipeline history. */
 @Module({

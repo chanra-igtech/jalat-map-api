@@ -1,7 +1,7 @@
 import { AppError, decodePolyline, encodePolyline } from '@common';
-import { NominatimAdapter } from '@api/geocoding/providers/nominatim.adapter';
-import { ValhallaAdapter } from '@api/routing/providers/valhalla.adapter';
-import { VroomAdapter } from '@api/routing/providers/vroom.adapter';
+import { NominatimAdapter } from '@api/client/geocoding/providers/nominatim.adapter';
+import { ValhallaAdapter } from '@api/client/routing/providers/valhalla.adapter';
+import { VroomAdapter } from '@api/client/routing/providers/vroom.adapter';
 import { fixture, upstream } from './helpers';
 
 const MOTO = { name: 'motorcycle', costing: 'motorcycle', costingOptions: { exclude_tolls: true }, etaFactor: 1 };

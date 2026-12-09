@@ -3,7 +3,7 @@ import { Gauge } from 'prom-client';
 
 import { DatasetService } from '@lib/dataset';
 import { registry } from '@lib/prometheus';
-import { GEOCODING_PROVIDER, GeocodingProvider } from '@api/geocoding/providers/geocoding.provider';
+import { GEOCODING_PROVIDER, GeocodingProvider } from '@api/client/geocoding/providers/geocoding.provider';
 
 const seconds = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso) : NaN;

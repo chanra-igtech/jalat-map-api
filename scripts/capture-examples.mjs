@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Capture real gateway responses into src/api/examples/*.json (the Swagger examples).
+ * Capture real gateway responses into src/api/client/examples/*.json (the Swagger examples).
  *   GATEWAY_URL=http://localhost:8080/api/v1 API_KEY=jmk_... node scripts/capture-examples.mjs
  * Long arrays (results, steps, geometry) are trimmed so the docs stay readable.
  */
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const BASE = process.env.GATEWAY_URL ?? 'http://localhost:8080/api/v1';
 const KEY = process.env.API_KEY;
 if (!KEY) throw new Error('set API_KEY');
-const OUT = join(import.meta.dirname, '..', 'src', 'api', 'examples');
+const OUT = join(import.meta.dirname, '..', 'src', 'api', 'client', 'examples');
 
 async function call(path, body) {
   const r = await fetch(BASE + path, {

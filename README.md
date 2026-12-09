@@ -20,33 +20,35 @@ You need Node 20.19+ (22 in CI and the image), yarn 1, and Docker for the end-to
 
 ### Code map
 
-Every feature with a controller has the same four files, in `src/api/<feature>/`:
+Features are split by audience, each side with its own module: `src/api/client/` (the public client API, served by the gateway) and `src/api/admin/` (the internal admin API, served by the admin service). Every feature with a controller has the same four files, in `src/api/<client|admin>/<feature>/`:
 - `<feature>.controller.ts` for routes and Swagger
 - `<feature>.service.ts` for the logic
 - `<feature>.dto.ts` for request and response shapes, validated by class-validator
 - `<feature>.module.ts` for wiring
 
-The layout follows Jalat-Order-Service: `src/main.ts` + `app.module.ts` at the root, features in `src/api/`, shared code in `src/common/` (by kind), integrations in `src/lib/<name>`, tables in `src/entities/` and data access in `src/repositories/`. Unlike Order there are two apps in one image, because the admin service must stay off the public network: `main.ts` (gateway) and `main-admin.ts` (admin).
+The layout follows Jalat-Order-Service: `src/main.ts` + `app.module.ts` at the root, features in `src/api/client` and `src/api/admin`, shared code in `src/common/` (by kind), integrations in `src/lib/<name>`, tables in `src/entities/` and data access in `src/repositories/`. Unlike Order there are two apps in one image, because the admin service must stay off the public network: `main.ts` (gateway) and `main-admin.ts` (admin).
 
-Import across folders with the path aliases (also as in Order): `@api/<feature>/...`, `@common`, `@entities`, `@lib/<name>`, `@repositories`. Inside one feature folder, one lib folder, or `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
+Import across folders with the path aliases (also as in Order): `@api/client/<feature>/...`, `@api/admin/<feature>/...`, `@api/health/...`, `@common`, `@entities`, `@lib/<name>`, `@repositories`. Inside one feature folder, one lib folder, or `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
 
 ```
 src/
-  main.ts, app.module.ts                 gateway (dist/main.js): ApiModule + health probes + ApiKeyGuard
+  main.ts, app.module.ts                 gateway (dist/main.js): ClientApiModule + health probes + ApiKeyGuard
   main-admin.ts, admin.module.ts         admin service, port 3001 (dist/main-admin.js): AdminApiModule + AdminTokenGuard
   api/
-    api.module.ts                        the gateway's features: map, geocoding, routing
-    admin-api.module.ts                  the admin service's features: api-keys, datasets
-    map/                                 /map/styles, /map/metadata
-    geocoding/                           /geocoding/search, /reverse, /autocomplete
-      normalizer/                        query clean-up (Khmer digits, aliases), Cambodian address building
-      providers/                         GeocodingProvider interface + NominatimAdapter
-    routing/                             /routing/route, /matrix, /optimize
-      providers/                         RoutingProvider / OptimizationProvider + ValhallaAdapter, VroomAdapter
+    client/                              the client API (gateway, public; API key per route)
+      client.module.ts                   ClientApiModule: map, geocoding, routing
+      map/                               /map/styles, /map/metadata
+      geocoding/                         /geocoding/search, /reverse, /autocomplete
+        normalizer/                      query clean-up (Khmer digits, aliases), Cambodian address building
+        providers/                       GeocodingProvider interface + NominatimAdapter
+      routing/                           /routing/route, /matrix, /optimize
+        providers/                       RoutingProvider / OptimizationProvider + ValhallaAdapter, VroomAdapter
+      examples/                          real responses shown as Swagger examples
+    admin/                               the admin API (admin service, internal only; admin token)
+      admin.module.ts                    AdminApiModule: api-keys, datasets
+      api-keys/                          /admin/v1/api-keys
+      datasets/                          /admin/v1/datasets, /pipeline/history
     health/                              /health, /health/live, /metrics (both apps); freshness.metrics.ts (gateway)
-    api-keys/                            admin: /admin/v1/api-keys
-    datasets/                            admin: /admin/v1/datasets, /pipeline/history
-    examples/                            real responses shown as Swagger examples
   common/                                shared code, one folder per kind, all exported by index.ts (@common)
     classes/                             ApiResult, LatLonDto, Upstream (HTTP client with timeout + circuit breaker)
     constants/                           ErrorCode (clients branch on it: never rename one)
@@ -124,8 +126,8 @@ To try a change quickly, rebuild with the `docker compose ... up -d --build gate
   4. Add unit tests with a recorded fixture in `test/fixtures/`, and an e2e case.
   5. Refresh the Swagger examples: `GATEWAY_URL=http://localhost:8080/api/v1 API_KEY=jmk_... node scripts/capture-examples.mjs`.
 - **New feature.**
-  1. Create `src/api/<feature>/` with `<feature>.controller.ts`, `.service.ts`, `.dto.ts` and `.module.ts`.
-  2. Import the module in `src/api/api.module.ts` (gateway) or `src/api/admin-api.module.ts` (admin).
+  1. Create `src/api/client/<feature>/` (public) or `src/api/admin/<feature>/` (internal) with `<feature>.controller.ts`, `.service.ts`, `.dto.ts` and `.module.ts`.
+  2. Import the module in `src/api/client/client.module.ts` or `src/api/admin/admin.module.ts`.
   3. If it reads the database, add a repository in `src/repositories/` (the class only; its types go in `interfaces/<name>.interface.ts`), extend `BaseRepository<Entity>`, prefix its methods with `$`, and add it to `REPOSITORIES` in `index.ts`. lib/typeorm provides it to the whole app.
 - **New table.**
   1. Add `src/entities/<name>.entity.ts` (`@Entity({ schema, name })`, snake_case columns mapped to camelCase properties with `name:`) and list it in `ENTITIES` in `src/entities/index.ts`. `lib/typeorm` registers everything in `ENTITIES`, so its repository can be injected anywhere.

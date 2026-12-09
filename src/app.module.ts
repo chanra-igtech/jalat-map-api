@@ -5,8 +5,8 @@ import { DataSource } from 'typeorm';
 
 import { ApiKeyGuard, Upstream } from '@common';
 import { CONFIG, ConfigModule, GatewayConfigDto } from '@lib/config';
-import { GEOCODING_PROVIDER, GeocodingProvider } from '@api/geocoding/providers/geocoding.provider';
-import { GeocodingModule } from '@api/geocoding/geocoding.module';
+import { GEOCODING_PROVIDER, GeocodingProvider } from '@api/client/geocoding/providers/geocoding.provider';
+import { GeocodingModule } from '@api/client/geocoding/geocoding.module';
 import { FreshnessMetrics } from '@api/health/freshness.metrics';
 import { Probe } from '@api/health/health.dto';
 import { HealthModule } from '@api/health/health.module';
@@ -15,13 +15,13 @@ import {
   OptimizationProvider,
   ROUTING_PROVIDER,
   RoutingProvider
-} from '@api/routing/providers/routing.provider';
-import { RoutingModule } from '@api/routing/routing.module';
+} from '@api/client/routing/providers/routing.provider';
+import { RoutingModule } from '@api/client/routing/routing.module';
 import { DatasetModule, DatasetService } from '@lib/dataset';
 import { IOREDIS_TOKEN, IORedisModule } from '@lib/ioredis';
 import { TypeOrmModule } from '@lib/typeorm';
 
-import { ApiModule } from './api/api.module';
+import { ClientApiModule } from './api/client/client.module';
 
 /**
  * map-api-gateway (main.ts): the public API. Features live in src/api/<feature>; engines sit behind
@@ -34,8 +34,8 @@ import { ApiModule } from './api/api.module';
     IORedisModule,
     TypeOrmModule,
     DatasetModule,
-    ApiModule,
-    // For FreshnessMetrics (Nominatim data age); ApiModule does not re-export its features.
+    ClientApiModule,
+    // For FreshnessMetrics (Nominatim data age); ClientApiModule does not re-export its features.
     GeocodingModule,
     HealthModule.register({
       imports: [GeocodingModule, RoutingModule],

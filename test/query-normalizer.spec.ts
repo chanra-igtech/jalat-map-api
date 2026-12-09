@@ -1,4 +1,4 @@
-import { isKhmer, nameIn, normalizeQuery, pickName } from '@api/geocoding/normalizer/query-normalizer';
+import { isKhmer, nameIn, normalizeQuery, pickName } from '@api/client/geocoding/normalizer/query-normalizer';
 
 describe('normalizeQuery', () => {
   it.each([

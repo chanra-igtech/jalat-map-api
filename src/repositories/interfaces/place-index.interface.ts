@@ -1,5 +1,5 @@
-import { AdminLookupRow } from '@api/geocoding/normalizer/address-normalizer';
-import { OsmType, PlaceCandidate } from '@api/geocoding/providers/geocoding.provider';
+import { AdminLookupRow } from '@api/client/geocoding/normalizer/address-normalizer';
+import { OsmType, PlaceCandidate } from '@api/client/geocoding/providers/geocoding.provider';
 
 /** Types and constants of PlaceIndexRepository (geocoding.* and admin.* in the app database; entities in src/entities). */
 

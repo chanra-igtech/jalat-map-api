@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
-import { AdminLookupRow } from '@api/geocoding/normalizer/address-normalizer';
+import { AdminLookupRow } from '@api/client/geocoding/normalizer/address-normalizer';
 import { LatLon } from '@common';
 import { AdminUnitEntity, IndexInfoEntity } from '@entities';
 import { BaseRepository } from '@lib/typeorm/base.repository';

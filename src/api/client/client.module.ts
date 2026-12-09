@@ -4,7 +4,10 @@ import { GeocodingModule } from './geocoding/geocoding.module';
 import { MapModule } from './map/map.module';
 import { RoutingModule } from './routing/routing.module';
 
-/** The public API's features (map-api-gateway): /api/v1/map, /geocoding, /routing. */
+/**
+ * The client API (map-api-gateway, public): /api/v1/map, /geocoding, /routing. Every route needs
+ * an API key with the matching scope.
+ */
 @Module({
   imports: [
     // -- in this order in Swagger
@@ -13,4 +16,4 @@ import { RoutingModule } from './routing/routing.module';
     RoutingModule
   ]
 })
-export class ApiModule {}
+export class ClientApiModule {}

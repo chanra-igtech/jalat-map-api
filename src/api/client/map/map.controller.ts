@@ -2,7 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 
 import { ApiErrors, envelopeExample, RequireScope } from '@common';
-import { EXAMPLES } from '@api/examples';
+import { EXAMPLES } from '@api/client/examples';
 import { StylesQueryDto } from './map.dto';
 import { MapService } from './map.service';
 
