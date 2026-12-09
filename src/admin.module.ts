@@ -11,7 +11,7 @@ import { DatasetModule, DatasetService } from '@lib/dataset';
 import { IOREDIS_TOKEN, IORedisModule } from '@lib/ioredis';
 import { TypeOrmModule } from '@lib/typeorm';
 
-import { AdminApiModule } from './api/admin/admin.module';
+import { ApiModule } from './api/api.module';
 
 /** map-admin-service (main-admin.ts): internal network only. API keys, datasets, pipeline history. */
 @Module({
@@ -20,7 +20,7 @@ import { AdminApiModule } from './api/admin/admin.module';
     IORedisModule,
     TypeOrmModule,
     DatasetModule,
-    AdminApiModule,
+    ApiModule.forAdmin(),
     HealthModule.register({
       inject: [DataSource, IOREDIS_TOKEN, DatasetService],
       useFactory: (db: DataSource, redis: Redis, dataset: DatasetService): Probe[] => [

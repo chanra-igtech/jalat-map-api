@@ -20,7 +20,7 @@ You need Node 20.19+ (22 in CI and the image), yarn 1, and Docker for the end-to
 
 ### Code map
 
-Features are split by audience, each side with its own module: `src/api/client/` (the public client API, served by the gateway) and `src/api/admin/` (the internal admin API, served by the admin service). Every feature with a controller has the same four files, in `src/api/<client|admin>/<feature>/`:
+Features are split by audience, each side with its own module, both behind `src/api/api.module.ts`: `src/api/client/` (the public client API, served by the gateway) and `src/api/admin/` (the internal admin API, served by the admin service). Every feature with a controller has the same four files, in `src/api/<client|admin>/<feature>/`:
 - `<feature>.controller.ts` for routes and Swagger
 - `<feature>.service.ts` for the logic
 - `<feature>.dto.ts` for request and response shapes, validated by class-validator
@@ -32,9 +32,11 @@ Import across folders with the path aliases (also as in Order): `@api/client/<fe
 
 ```
 src/
-  main.ts, app.module.ts                 gateway (dist/main.js): ClientApiModule + health probes + ApiKeyGuard
-  main-admin.ts, admin.module.ts         admin service, port 3001 (dist/main-admin.js): AdminApiModule + AdminTokenGuard
+  main.ts, app.module.ts                 gateway (dist/main.js): ApiModule.forClient() + health probes + ApiKeyGuard
+  main-admin.ts, admin.module.ts         admin service, port 3001 (dist/main-admin.js): ApiModule.forAdmin() + AdminTokenGuard
   api/
+    api.module.ts                        ApiModule: forClient() (gateway) / forAdmin() (admin service), so
+                                         admin routes never load in the public gateway
     client/                              the client API (gateway, public; API key per route)
       client.module.ts                   ClientApiModule: map, geocoding, routing
       map/                               /map/styles, /map/metadata

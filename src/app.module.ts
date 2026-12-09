@@ -21,7 +21,7 @@ import { DatasetModule, DatasetService } from '@lib/dataset';
 import { IOREDIS_TOKEN, IORedisModule } from '@lib/ioredis';
 import { TypeOrmModule } from '@lib/typeorm';
 
-import { ClientApiModule } from './api/client/client.module';
+import { ApiModule } from './api/api.module';
 
 /**
  * map-api-gateway (main.ts): the public API. Features live in src/api/<feature>; engines sit behind
@@ -34,8 +34,8 @@ import { ClientApiModule } from './api/client/client.module';
     IORedisModule,
     TypeOrmModule,
     DatasetModule,
-    ClientApiModule,
-    // For FreshnessMetrics (Nominatim data age); ClientApiModule does not re-export its features.
+    ApiModule.forClient(),
+    // For FreshnessMetrics (Nominatim data age); ApiModule does not re-export its features.
     GeocodingModule,
     HealthModule.register({
       imports: [GeocodingModule, RoutingModule],
