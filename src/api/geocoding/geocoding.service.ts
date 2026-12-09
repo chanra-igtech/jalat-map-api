@@ -8,7 +8,8 @@ import { CacheService, DatasetService } from '../../common/infra';
 import { AutocompleteQueryDto, GeocodingResult, ReverseQueryDto, ReverseResult, SearchQueryDto } from './geocoding.dto';
 import { AdminLookupRow, Lang, OwnAddressTags, normalizeAddress } from './normalizer/address-normalizer';
 import { isKhmer, nameIn, normalizeQuery, pickName } from './normalizer/query-normalizer';
-import { PlaceIndexRepository, Province } from '../../repositories/place-index.repository';
+import { Province } from '../../repositories/interfaces/place-index.interface';
+import { PlaceIndexRepository } from '../../repositories/place-index.repository';
 import { GEOCODING_PROVIDER, GeocodingProvider, PlaceCandidate } from './providers/geocoding.provider';
 
 const TTL = { search: 24 * 3600, reverse: 24 * 3600, autocomplete: 600, ownTags: 24 * 3600 };

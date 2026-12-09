@@ -16,7 +16,7 @@ import {
   MinLength
 } from 'class-validator';
 
-import { SCOPES, Scope } from '../../repositories/api-key.repository';
+import { SCOPES, Scope } from '../../repositories/interfaces/api-key.interface';
 
 const ORIGIN = /^https?:\/\/[^/\s]+$/;
 

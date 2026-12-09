@@ -4,7 +4,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
 import { ApiKeyGuard, RequireScope } from '../src/api/auth/api-key.guard';
-import { ApiKeyRecord, ApiKeyRepository } from '../src/repositories/api-key.repository';
+import { ApiKeyRepository } from '../src/repositories/api-key.repository';
+import { ApiKeyRecord } from '../src/repositories/interfaces/api-key.interface';
 import { createApp } from '../src/common/bootstrap';
 import { ApiResult } from '../src/common/envelope';
 import { LatLonDto } from '../src/common/geo';

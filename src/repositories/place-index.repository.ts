@@ -1,15 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 
+import { AdminLookupRow } from '../api/geocoding/normalizer/address-normalizer';
 import { LatLon } from '../common/geo';
 import { PG_POOL } from '../common/infra';
-import { AdminLookupRow } from '../api/geocoding/normalizer/address-normalizer';
-import { OsmType, PlaceCandidate } from '../api/geocoding/providers/geocoding.provider';
-
-/** Same tolerance as the golden check: waterfront points just outside the simplified official polygons. */
-export const ADMIN_TOLERANCE_M = 250;
-
-export type Province = AdminLookupRow & { bbox: [number, number, number, number] };
+import * as I from './interfaces/place-index.interface';
 
 /**
  * The app database built by the pipeline (Phase 3): the name index (geocoding.suggest) and the
@@ -17,12 +12,12 @@ export type Province = AdminLookupRow & { bbox: [number, number, number, number]
  */
 @Injectable()
 export class PlaceIndexRepository {
-  private provinceList?: Promise<Province[]>;
+  private provinceList?: Promise<I.Province[]>;
 
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
   /** Official provinces with their extents (static between pipeline runs; loaded once per process). */
-  provinces(): Promise<Province[]> {
+  provinces(): Promise<I.Province[]> {
     this.provinceList ??= this.pool
       .query(
         `SELECT pcode, code, name_en, name_km, unit_type, source_id,
@@ -40,19 +35,8 @@ export class PlaceIndexRepository {
   }
 
   /** Name-index suggestions: substring and fuzzy matches, Khmer included. */
-  async suggest(query: string, limit: number, near?: LatLon): Promise<(PlaceCandidate & { score: number; postcode: string | null })[]> {
-    const { rows } = await this.pool.query<{
-      osm_type: OsmType;
-      osm_id: string;
-      class: string;
-      type: string;
-      matched_name: string;
-      names: Record<string, string>;
-      lon: number;
-      lat: number;
-      postcode: string | null;
-      score: number;
-    }>(
+  async suggest(query: string, limit: number, near?: LatLon): Promise<I.PlaceSuggestion[]> {
+    const { rows } = await this.pool.query<I.SuggestRow>(
       'SELECT osm_type, osm_id, class, type, matched_name, names, lon, lat, postcode, score FROM geocoding.suggest($1, $2, $3, $4)',
       [query, limit, near?.lon ?? null, near?.lat ?? null]
     );
@@ -72,7 +56,7 @@ export class PlaceIndexRepository {
   }
 
   /** admin.lookup for many points in one round trip; result[i] holds the rows for points[i]. */
-  async adminLookup(points: LatLon[], toleranceM = ADMIN_TOLERANCE_M): Promise<AdminLookupRow[][]> {
+  async adminLookup(points: LatLon[], toleranceM = I.ADMIN_TOLERANCE_M): Promise<AdminLookupRow[][]> {
     if (!points.length) return [];
     const { rows } = await this.pool.query<AdminLookupRow & { i: number }>(
       `SELECT p.i, l.level, l.pcode, l.code, l.name_en, l.name_km, l.unit_type, l.source_id, l.distance_m
@@ -90,10 +74,10 @@ export class PlaceIndexRepository {
    * For OSM admin boundaries matched to an official unit: a point inside that unit, when the
    * engine's point for the boundary is not inside it (e.g. Kep's OSM centroid lies at sea).
    */
-  async unitPointsForRelations(items: { osmId: number; lat: number; lon: number }[]): Promise<Map<number, LatLon>> {
+  async unitPointsForRelations(items: I.RelationPoint[]): Promise<Map<number, LatLon>> {
     const out = new Map<number, LatLon>();
     if (!items.length) return out;
-    const { rows } = await this.pool.query<{ osm_id: string; lon: number; lat: number }>(
+    const { rows } = await this.pool.query<I.UnitPointRow>(
       `SELECT i.osm_id, ST_X(s.p) AS lon, ST_Y(s.p) AS lat
        FROM unnest($1::bigint[], $2::float8[], $3::float8[]) AS i(osm_id, lon, lat)
        JOIN LATERAL (SELECT u.geom FROM admin.units u WHERE u.osm_relation_id = i.osm_id ORDER BY u.level DESC LIMIT 1) u ON true
@@ -105,8 +89,8 @@ export class PlaceIndexRepository {
     return out;
   }
 
-  async indexInfo(): Promise<{ builtAt: string; nominatimDataUpdated: string | null; places: number } | null> {
-    const { rows } = await this.pool.query<{ built_at: Date; nominatim_data_updated: Date | null; places: number }>(
+  async indexInfo(): Promise<I.IndexInfo | null> {
+    const { rows } = await this.pool.query<I.IndexInfoRow>(
       'SELECT built_at, nominatim_data_updated, places FROM geocoding.index_info'
     );
     const r = rows[0];

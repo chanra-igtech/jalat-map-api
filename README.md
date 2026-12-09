@@ -47,6 +47,8 @@ src/
   repositories/                          data access, provided by RepositoriesModule
     api-key.repository.ts                api.keys table (+ Redis lookup cache, rate counters)
     place-index.repository.ts            name index and official admin boundaries built by the pipeline
+    interfaces/                          everything besides the classes: <name>.interface.ts with types, row shapes,
+                                         SQL constants and helpers (imported as `import * as I from ...`)
   common/                                config (env validation), response envelope, error codes, upstream
                                          HTTP client with timeout + circuit breaker, Swagger, logging, metrics
 test/                                    unit tests; fixtures/ holds recorded engine responses
@@ -97,7 +99,7 @@ To try a change quickly, rebuild with the `docker compose ... up -d --build gate
 - **New feature.**
   1. Create `src/api/<feature>/` with `<feature>.controller.ts`, `.service.ts`, `.dto.ts` and `.module.ts`.
   2. Import the module in `gateway.module.ts` (public) or `admin.module.ts` (internal).
-  3. If it reads the database, add a repository in `src/repositories/` and register it in `repositories.module.ts`.
+  3. If it reads the database, add a repository in `src/repositories/` (the class only; its types go in `interfaces/<name>.interface.ts`) and register it in `repositories.module.ts`.
 - **New setting.**
   1. Add it to `src/common/config.ts`, with a validation rule and a default where one makes sense.
   2. In jalat-map-config, add it to `deploy/stack.yml`, `deploy/stack.env.example` and `deploy/docker-compose.yml`, and release that first.
