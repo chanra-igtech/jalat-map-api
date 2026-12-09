@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Request, Response } from 'express';
 
 import { AppError, ErrorCode } from '../common/errors';
-import { ApiKeyRecord, ApiKeyStore, Scope } from './api-keys';
+import { ApiKeyRecord, ApiKeyStore, Scope } from '../repositories/api-key.repository';
 
 const SCOPE = 'jalat:scope';
 /** The API-key scope an endpoint needs. Endpoints without it are public (health, metrics, docs). */

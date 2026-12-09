@@ -2,14 +2,14 @@ import { Controller, Get, Inject, Injectable, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiPropertyOptional, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
 
-import { RequireScope } from '../auth/api-key.guard';
-import { CONFIG, GatewayEnv } from '../common/config';
-import { ApiResult } from '../common/envelope';
-import { DatasetService } from '../common/infra';
-import { ApiErrors, envelopeExample } from '../common/swagger';
-import { Upstream } from '../common/upstream';
-import { EXAMPLES } from '../examples';
-import { PlaceIndexRepository } from '../geocoding/place-index.repository';
+import { RequireScope } from '../../auth/api-key.guard';
+import { CONFIG, GatewayEnv } from '../../common/config';
+import { ApiResult } from '../../common/envelope';
+import { DatasetService } from '../../common/infra';
+import { ApiErrors, envelopeExample } from '../../common/swagger';
+import { Upstream } from '../../common/upstream';
+import { EXAMPLES } from '../../examples';
+import { PlaceIndexRepository } from '../../repositories/place-index.repository';
 
 export class StylesQueryDto {
   @ApiPropertyOptional({ enum: ['km', 'en', 'bilingual'], description: 'Only styles labelled in this language' })

@@ -4,12 +4,12 @@ import { TerminusModule } from '@nestjs/terminus';
 import Redis from 'ioredis';
 import { Pool } from 'pg';
 
-import { ApiKeyStore } from '../auth/api-keys';
+import { ApiKeyStore } from '../repositories/api-key.repository';
 import { AdminEnv } from '../common/config';
 import { DatasetService, InfraModule, PG_POOL, REDIS } from '../common/infra';
 import { MetricsController } from '../common/observability';
-import { HEALTH_PROBES, HealthController, Probe } from '../health/health';
-import { AdminTokenGuard, ApiKeysController, DatasetsController } from './admin.controllers';
+import { HEALTH_PROBES, HealthController, Probe } from '../api/health/health.controller';
+import { AdminTokenGuard, ApiKeysController, DatasetsController } from '../api/api-keys/api-keys.controller';
 
 /** The admin service owns the api schema: it creates it (idempotently) at start. */
 @Injectable()

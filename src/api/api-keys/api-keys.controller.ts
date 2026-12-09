@@ -37,9 +37,9 @@ import { Request } from 'express';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 
-import { ApiKeyStore, SCOPES, Scope } from '../auth/api-keys';
-import { AdminEnv, CONFIG } from '../common/config';
-import { AppError, ErrorCode } from '../common/errors';
+import { ApiKeyStore, SCOPES, Scope } from '../../repositories/api-key.repository';
+import { AdminEnv, CONFIG } from '../../common/config';
+import { AppError, ErrorCode } from '../../common/errors';
 
 /** Every admin endpoint needs `Authorization: Bearer <ADMIN_TOKEN>`. */
 @Injectable()

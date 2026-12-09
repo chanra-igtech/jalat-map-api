@@ -1,4 +1,4 @@
-import { LatLon } from '../../common/geo';
+import { LatLon } from '../../../common/geo';
 
 /** A routing profile as validated with the dataset's graph (manifest.routing.profiles). */
 export interface CostingProfile {

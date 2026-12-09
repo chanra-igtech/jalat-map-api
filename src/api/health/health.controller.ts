@@ -2,7 +2,7 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService, HealthIndicatorService } from '@nestjs/terminus';
 
-import { RawResponse } from '../common/envelope';
+import { RawResponse } from '../../common/envelope';
 
 /** A named dependency probe: resolves (optionally with details) when up, throws when down. */
 export interface Probe {

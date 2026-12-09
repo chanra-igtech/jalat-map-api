@@ -3,8 +3,8 @@ import { Pool } from 'pg';
 
 import { LatLon } from '../common/geo';
 import { PG_POOL } from '../common/infra';
-import { AdminLookupRow } from './normalizer/address-normalizer';
-import { OsmType, PlaceCandidate } from './providers/geocoding.provider';
+import { AdminLookupRow } from '../api/geocoding/normalizer/address-normalizer';
+import { OsmType, PlaceCandidate } from '../api/geocoding/providers/geocoding.provider';
 
 /** Same tolerance as the golden check: waterfront points just outside the simplified official polygons. */
 export const ADMIN_TOLERANCE_M = 250;

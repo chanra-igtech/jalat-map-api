@@ -1,14 +1,14 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 
-import { CONFIG, GatewayEnv } from '../common/config';
-import { ApiResult } from '../common/envelope';
-import { AppError, ErrorCode } from '../common/errors';
-import { LatLon, haversineM, inBounds, round } from '../common/geo';
-import { CacheService, DatasetService } from '../common/infra';
+import { CONFIG, GatewayEnv } from '../../common/config';
+import { ApiResult } from '../../common/envelope';
+import { AppError, ErrorCode } from '../../common/errors';
+import { LatLon, haversineM, inBounds, round } from '../../common/geo';
+import { CacheService, DatasetService } from '../../common/infra';
 import { AutocompleteQueryDto, GeocodingResult, ReverseQueryDto, ReverseResult, SearchQueryDto } from './geocoding.dto';
 import { AdminLookupRow, Lang, OwnAddressTags, normalizeAddress } from './normalizer/address-normalizer';
 import { isKhmer, nameIn, normalizeQuery, pickName } from './normalizer/query-normalizer';
-import { PlaceIndexRepository, Province } from './place-index.repository';
+import { PlaceIndexRepository, Province } from '../../repositories/place-index.repository';
 import { GEOCODING_PROVIDER, GeocodingProvider, PlaceCandidate } from './providers/geocoding.provider';
 
 const TTL = { search: 24 * 3600, reverse: 24 * 3600, autocomplete: 600, ownTags: 24 * 3600 };

@@ -16,7 +16,7 @@ import {
   ValidateNested
 } from 'class-validator';
 
-import { LatLonDto } from '../common/geo';
+import { LatLonDto } from '../../common/geo';
 
 export const PROFILES = ['car', 'motorcycle'] as const;
 export type ProfileName = (typeof PROFILES)[number];

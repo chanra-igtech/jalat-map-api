@@ -1,8 +1,8 @@
-import { GeocodingService, matchesProvince } from '../src/geocoding/geocoding.service';
-import { AdminLookupRow } from '../src/geocoding/normalizer/address-normalizer';
-import { GeocodingProvider, PlaceCandidate } from '../src/geocoding/providers/geocoding.provider';
-import { EngineRoute, OptimizationProvider, RoutingProvider } from '../src/routing/providers/routing.provider';
-import { RoutingService } from '../src/routing/routing.service';
+import { GeocodingService, matchesProvince } from '../src/api/geocoding/geocoding.service';
+import { AdminLookupRow } from '../src/api/geocoding/normalizer/address-normalizer';
+import { GeocodingProvider, PlaceCandidate } from '../src/api/geocoding/providers/geocoding.provider';
+import { EngineRoute, OptimizationProvider, RoutingProvider } from '../src/api/routing/providers/routing.provider';
+import { RoutingService } from '../src/api/routing/routing.service';
 import { MANIFEST, fakeDataset, noCache } from './helpers';
 
 const config = { GEOCODER_COUNTRY_CODES: 'kh' } as any;

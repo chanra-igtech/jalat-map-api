@@ -1,4 +1,4 @@
-import { AdminLookupRow, normalizeAddress } from '../src/geocoding/normalizer/address-normalizer';
+import { AdminLookupRow, normalizeAddress } from '../src/api/geocoding/normalizer/address-normalizer';
 import { fixture } from './helpers';
 
 const PHNOM_PENH: AdminLookupRow[] = [

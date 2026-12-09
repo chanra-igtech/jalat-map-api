@@ -5,28 +5,28 @@ import Redis from 'ioredis';
 import { Pool } from 'pg';
 
 import { ApiKeyGuard } from '../auth/api-key.guard';
-import { ApiKeyStore } from '../auth/api-keys';
+import { ApiKeyStore } from '../repositories/api-key.repository';
 import { CONFIG, GatewayEnv } from '../common/config';
 import { DatasetService, InfraModule, PG_POOL, REDIS } from '../common/infra';
 import { MetricsController } from '../common/observability';
 import { Upstream } from '../common/upstream';
-import { GeocodingController } from '../geocoding/geocoding.controller';
-import { GeocodingService } from '../geocoding/geocoding.service';
-import { PlaceIndexRepository } from '../geocoding/place-index.repository';
-import { GEOCODING_PROVIDER, GeocodingProvider } from '../geocoding/providers/geocoding.provider';
-import { NominatimAdapter } from '../geocoding/providers/nominatim.adapter';
-import { HEALTH_PROBES, HealthController, Probe } from '../health/health';
-import { MapController, MapService, STYLES_UPSTREAM } from '../map/map.controller';
+import { GeocodingController } from '../api/geocoding/geocoding.controller';
+import { GeocodingService } from '../api/geocoding/geocoding.service';
+import { PlaceIndexRepository } from '../repositories/place-index.repository';
+import { GEOCODING_PROVIDER, GeocodingProvider } from '../api/geocoding/providers/geocoding.provider';
+import { NominatimAdapter } from '../api/geocoding/providers/nominatim.adapter';
+import { HEALTH_PROBES, HealthController, Probe } from '../api/health/health.controller';
+import { MapController, MapService, STYLES_UPSTREAM } from '../api/map/map.controller';
 import {
   OPTIMIZATION_PROVIDER,
   OptimizationProvider,
   ROUTING_PROVIDER,
   RoutingProvider
-} from '../routing/providers/routing.provider';
-import { ValhallaAdapter } from '../routing/providers/valhalla.adapter';
-import { VroomAdapter } from '../routing/providers/vroom.adapter';
-import { RoutingController } from '../routing/routing.controller';
-import { RoutingService } from '../routing/routing.service';
+} from '../api/routing/providers/routing.provider';
+import { ValhallaAdapter } from '../api/routing/providers/valhalla.adapter';
+import { VroomAdapter } from '../api/routing/providers/vroom.adapter';
+import { RoutingController } from '../api/routing/routing.controller';
+import { RoutingService } from '../api/routing/routing.service';
 import { FreshnessMetrics } from './freshness.metrics';
 
 const MARTIN = Symbol('MARTIN');
