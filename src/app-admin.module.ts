@@ -32,4 +32,4 @@ import { ApiModule } from './api/api.module';
   ],
   providers: [{ provide: APP_GUARD, useClass: AdminTokenGuard }]
 })
-export class AdminModule {}
+export class AdminApplicationModule {}

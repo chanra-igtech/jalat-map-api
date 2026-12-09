@@ -26,14 +26,14 @@ Features are split by audience, each side with its own module, both behind `src/
 - `<feature>.dto.ts` for request and response shapes, validated by class-validator
 - `<feature>.module.ts` for wiring
 
-The layout follows Jalat-Order-Service: `src/main.ts` + `app.module.ts` at the root, features in `src/api/client` and `src/api/admin`, shared code in `src/common/` (by kind), integrations in `src/lib/<name>`, tables in `src/entities/` and data access in `src/repositories/`. Unlike Order there are two apps in one image, because the admin service must stay off the public network: `main.ts` (gateway) and `main-admin.ts` (admin).
+The layout follows Jalat-Order-Service: `src/main.ts` + `app.module.ts` at the root, features in `src/api/client` and `src/api/admin`, shared code in `src/common/` (by kind), integrations in `src/lib/<name>`, tables in `src/entities/` and data access in `src/repositories/`. Unlike Order there are two apps in one image, because the admin service must stay off the public network: `main.ts` + `app.module.ts` (gateway) and `main-admin.ts` + `app-admin.module.ts` (admin).
 
 Import across folders with the path aliases (also as in Order): `@api/client/<feature>/...`, `@api/admin/<feature>/...`, `@api/health/...`, `@common`, `@entities`, `@lib/<name>`, `@repositories`. Inside one feature folder, one lib folder, or `common/`, use relative imports. The aliases are set in `tsconfig.json` (`paths`), in `jest.config.js` and `e2e/jest-e2e.json` (`moduleNameMapper`), and `yarn build` rewrites them to relative paths with `tsc-alias`. A new alias needs all three.
 
 ```
 src/
-  main.ts, app.module.ts                 gateway (dist/main.js): ApiModule.forClient() + health probes + ApiKeyGuard
-  main-admin.ts, admin.module.ts         admin service, port 3001 (dist/main-admin.js): ApiModule.forAdmin() + AdminTokenGuard
+  main.ts, app.module.ts                 gateway root, ApplicationModule (dist/main.js): ApiModule.forClient() + health probes + ApiKeyGuard
+  main-admin.ts, app-admin.module.ts     admin service root, AdminApplicationModule, port 3001 (dist/main-admin.js): ApiModule.forAdmin() + AdminTokenGuard
   api/
     api.module.ts                        ApiModule: forClient() (gateway) / forAdmin() (admin service), so
                                          admin routes never load in the public gateway

@@ -3,13 +3,13 @@ import 'reflect-metadata';
 import { createApp } from '@common';
 import { AdminConfigDto, ConfigService } from '@lib/config';
 import { createLogger } from '@lib/winston-logger';
-import { AdminModule } from './admin.module';
+import { AdminApplicationModule } from './app-admin.module';
 
 async function main() {
   const config = ConfigService.load(AdminConfigDto);
   const logger = createLogger(config.LOG_LEVEL, 'map-admin-service');
   const app = await createApp({
-    module: AdminModule,
+    module: AdminApplicationModule,
     config,
     logger,
     prefix: 'admin',
