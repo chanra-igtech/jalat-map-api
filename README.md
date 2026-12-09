@@ -20,24 +20,37 @@ You need Node 20.19+ (22 in CI and the image), yarn 1, and Docker for the end-to
 
 ### Code map
 
+Every feature with a controller has the same four files, in `src/api/<feature>/`:
+- `<feature>.controller.ts` for routes and Swagger
+- `<feature>.service.ts` for the logic
+- `<feature>.dto.ts` for request and response shapes, validated by class-validator
+- `<feature>.module.ts` for wiring
+
+Database and Redis access lives in `src/repositories/`, the same as in Jalat-Order-Service.
+
 ```
 src/
-  gateway/main.ts, gateway.module.ts   public API app: wires controllers, the API-key guard and the engine adapters
-  admin/                               internal admin app (API keys, datasets, pipeline history), port 3001
-  auth/                                x-api-key guard: scopes, browser origins, per-key rate limit; key storage
-  map/                                 /map/styles, /map/metadata
-  geocoding/                           /geocoding/search, /reverse, /autocomplete
-    normalizer/                        query clean-up (Khmer digits, aliases) and Cambodian address building
-    providers/                         GeocodingProvider interface + NominatimAdapter
-    place-index.repository.ts          Khmer/English name index and admin boundaries in the app database
-  routing/                             /routing/route, /matrix, /optimize
-    providers/                         RoutingProvider / OptimizationProvider + ValhallaAdapter, VroomAdapter
-  health/                              /health (readiness) and liveness
-  common/                              config (env validation), response envelope, error codes, upstream
-                                       HTTP client with timeout + circuit breaker, Swagger, logging, metrics
-  examples/                            real responses shown as Swagger examples
-test/                                  unit tests; fixtures/ holds recorded engine responses
-e2e/                                   end-to-end tests against the running stack
+  api/                                   features (one folder each: controller, service, dto, module)
+    map/                                 /map/styles, /map/metadata
+    geocoding/                           /geocoding/search, /reverse, /autocomplete
+      normalizer/                        query clean-up (Khmer digits, aliases), Cambodian address building
+      providers/                         GeocodingProvider interface + NominatimAdapter
+    routing/                             /routing/route, /matrix, /optimize
+      providers/                         RoutingProvider / OptimizationProvider + ValhallaAdapter, VroomAdapter
+    health/                              /health, /health/live, /metrics (both apps)
+    api-keys/                            admin: /admin/v1/api-keys
+    datasets/                            admin: /admin/v1/datasets, /pipeline/history
+  repositories/                          data access, provided by RepositoriesModule
+    api-key.repository.ts                api.keys table (+ Redis lookup cache, rate counters)
+    place-index.repository.ts            name index and official admin boundaries built by the pipeline
+  auth/                                  api-key.guard.ts (gateway), admin-token.guard.ts (admin)
+  gateway/main.ts, gateway.module.ts     public API app: imports map, geocoding, routing, health
+  admin/main.ts, admin.module.ts         internal admin app (port 3001): imports api-keys, datasets, health
+  common/                                config (env validation), response envelope, error codes, upstream
+                                         HTTP client with timeout + circuit breaker, Swagger, logging, metrics
+  examples/                              real responses shown as Swagger examples
+test/                                    unit tests; fixtures/ holds recorded engine responses
+e2e/                                     end-to-end tests against the running stack
 ```
 
 ### How a request flows
@@ -75,12 +88,16 @@ To try a change quickly, rebuild with the `docker compose ... up -d --build gate
 
 ### Common changes
 
-- **New endpoint.**
-  1. Add a DTO with class-validator rules and Swagger decorators.
-  2. Add the controller method with `@RequireScope(...)`.
-  3. Put the logic in the service, and keep engine calls in an adapter.
+- **New endpoint** in an existing feature, e.g. geocoding:
+  1. Add the request DTO to `geocoding.dto.ts`, with class-validator rules and Swagger decorators.
+  2. Add the method to `geocoding.controller.ts`; the class's `@RequireScope(...)` covers it.
+  3. Put the logic in `geocoding.service.ts`. Engine calls go through the provider (adapter), and database queries go in a repository.
   4. Add unit tests with a recorded fixture in `test/fixtures/`, and an e2e case.
   5. Refresh the Swagger examples: `GATEWAY_URL=http://localhost:8080/api/v1 API_KEY=jmk_... node scripts/capture-examples.mjs`.
+- **New feature.**
+  1. Create `src/api/<feature>/` with `<feature>.controller.ts`, `.service.ts`, `.dto.ts` and `.module.ts`.
+  2. Import the module in `gateway.module.ts` (public) or `admin.module.ts` (internal).
+  3. If it reads the database, add a repository in `src/repositories/` and register it in `repositories.module.ts`.
 - **New setting.**
   1. Add it to `src/common/config.ts`, with a validation rule and a default where one makes sense.
   2. In jalat-map-config, add it to `deploy/stack.yml`, `deploy/stack.env.example` and `deploy/docker-compose.yml`, and release that first.

@@ -1,18 +1,10 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get, Header } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { HealthCheck, HealthCheckService, HealthIndicatorService } from '@nestjs/terminus';
+import { HealthCheck } from '@nestjs/terminus';
 
 import { RawResponse } from '../../common/envelope';
-
-/** A named dependency probe: resolves (optionally with details) when up, throws when down. */
-export interface Probe {
-  key: string;
-  check: () => Promise<Record<string, unknown> | void>;
-}
-export const HEALTH_PROBES = Symbol('HEALTH_PROBES');
-
-const withTimeout = <T>(p: Promise<T>, ms: number) =>
-  Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`no answer in ${ms} ms`)), ms))]);
+import { registry } from '../../common/observability';
+import { HealthService } from './health.service';
 
 /**
  * /health/live: the process is up (container health check; never fails because of a dependency).
@@ -22,32 +14,32 @@ const withTimeout = <T>(p: Promise<T>, ms: number) =>
 @ApiExcludeController()
 @Controller('health')
 export class HealthController {
-  constructor(
-    private readonly health: HealthCheckService,
-    private readonly indicators: HealthIndicatorService,
-    @Inject(HEALTH_PROBES) private readonly probes: Probe[]
-  ) {}
+  constructor(private readonly health: HealthService) {}
 
   @Get('live')
   @RawResponse()
   live() {
-    return { status: 'ok' };
+    return this.health.live();
   }
 
   @Get()
   @RawResponse()
   @HealthCheck()
   ready() {
-    return this.health.check(
-      this.probes.map(p => async () => {
-        const session = this.indicators.check(p.key);
-        try {
-          const details = await withTimeout(p.check(), 3000);
-          return session.up(details ?? {});
-        } catch (e) {
-          return session.down({ message: (e as Error).message });
-        }
-      })
-    );
+    return this.health.ready();
+  }
+}
+
+/** Prometheus scrape endpoint. Not routed by the public edge (only /api/ is). */
+@ApiExcludeController()
+@Controller('metrics')
+export class MetricsController {
+  constructor(private readonly health: HealthService) {}
+
+  @Get()
+  @RawResponse()
+  @Header('Content-Type', registry.contentType)
+  metrics(): Promise<string> {
+    return this.health.metrics();
   }
 }

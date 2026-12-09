@@ -1,12 +1,10 @@
-import { Controller, Get, Header, LoggerService } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { LoggerService } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { NextFunction, Request, Response } from 'express';
 import { WinstonModule } from 'nest-winston';
 import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
 import * as winston from 'winston';
 
-import { RawResponse } from './envelope';
 
 /** JSON lines on stdout: one object per log event, ready for Loki / docker logs. */
 export function createLogger(level: string, service: string): LoggerService {
@@ -76,16 +74,4 @@ export function requestMiddleware(logger: LoggerService) {
     });
     next();
   };
-}
-
-/** Prometheus scrape endpoint. Not routed by the public edge (only /api/ is). */
-@ApiExcludeController()
-@Controller('metrics')
-export class MetricsController {
-  @Get()
-  @RawResponse()
-  @Header('Content-Type', registry.contentType)
-  metrics(): Promise<string> {
-    return registry.metrics();
-  }
 }

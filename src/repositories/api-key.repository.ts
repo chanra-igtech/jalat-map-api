@@ -69,9 +69,9 @@ const toRecord = (r: Row): ApiKeyRecord => ({
 
 const CACHE_TTL_S = 60;
 
-/** API keys: generation, hashing, lookup (Redis-cached), rate counting. */
+/** API keys in the api schema: generation, hashing, lookup (Redis-cached), rate counting, admin changes. */
 @Injectable()
-export class ApiKeyStore {
+export class ApiKeyRepository {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     @Inject(REDIS) private readonly redis: Redis,
@@ -144,7 +144,7 @@ export class ApiKeyStore {
     allowedOrigins?: string[] | null;
     expiresAt?: string | null;
   }): Promise<{ key: string; record: ApiKeyRecord }> {
-    const key = ApiKeyStore.generate();
+    const key = ApiKeyRepository.generate();
     const { rows } = await this.pool.query<Row>(
       `INSERT INTO api.keys (name, prefix, key_hash, scopes, rate_limit_per_minute, allowed_origins, expires_at)
        VALUES ($1, $2, $3, $4, coalesce($5, 600), $6, $7) RETURNING ${COLUMNS}`,

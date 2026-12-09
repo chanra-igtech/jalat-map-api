@@ -4,7 +4,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
 import { ApiKeyGuard, RequireScope } from '../src/auth/api-key.guard';
-import { ApiKeyRecord, ApiKeyStore } from '../src/repositories/api-key.repository';
+import { ApiKeyRecord, ApiKeyRepository } from '../src/repositories/api-key.repository';
 import { createApp } from '../src/common/bootstrap';
 import { ApiResult } from '../src/common/envelope';
 import { LatLonDto } from '../src/common/geo';
@@ -53,7 +53,7 @@ class TestController {
 
 @Module({
   controllers: [TestController],
-  providers: [{ provide: APP_GUARD, useClass: ApiKeyGuard }, { provide: ApiKeyStore, useValue: fakeStore }]
+  providers: [{ provide: APP_GUARD, useClass: ApiKeyGuard }, { provide: ApiKeyRepository, useValue: fakeStore }]
 })
 class TestModule {}
 

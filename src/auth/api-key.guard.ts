@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Request, Response } from 'express';
 
 import { AppError, ErrorCode } from '../common/errors';
-import { ApiKeyRecord, ApiKeyStore, Scope } from '../repositories/api-key.repository';
+import { ApiKeyRecord, ApiKeyRepository, Scope } from '../repositories/api-key.repository';
 
 const SCOPE = 'jalat:scope';
 /** The API-key scope an endpoint needs. Endpoints without it are public (health, metrics, docs). */
@@ -31,7 +31,7 @@ function requestOrigin(req: Request): string | null {
 export class ApiKeyGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly keys: ApiKeyStore
+    private readonly keys: ApiKeyRepository
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
