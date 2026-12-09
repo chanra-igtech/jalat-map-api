@@ -5,7 +5,7 @@ The public map API (gateway) and the internal admin service of the Jalat Map pla
 - **gateway** (`node dist/gateway/main.js`): `/api/v1/...` with geocoding, routing, matrix, optimisation, styles and metadata. Swagger is at `/api/docs`.
 - **admin** (`node dist/admin/main.js`, port 3001): API keys, datasets and pipeline history. Internal only.
 
-The server, the stack file, settings, secrets and the engines (Nominatim, Valhalla, VROOM, Martin) belong to Jalat-Map-Service. This repository only builds the image and chooses its version.
+The server, the stack file, settings, secrets and the engines (Nominatim, Valhalla, VROOM, Martin) belong to jalat-map-config. This repository only builds the image and chooses its version.
 
 ## Develop
 
@@ -14,10 +14,10 @@ yarn install
 yarn lint && yarn test          # type check and unit tests (recorded engine fixtures, no stack needed)
 ```
 
-To run against the whole stack, clone Jalat-Map-Service next to this repository. In its `deploy/.env`, set `API_SRC=../../jalat-map-api`, then:
+To run against the whole stack, clone jalat-map-config next to this repository. Its compose stack builds the API from `../jalat-map-api`:
 
 ```bash
-docker compose -f ../Jalat-Map-Service/deploy/docker-compose.yml up -d --build gateway admin
+docker compose -f ../jalat-map-config/deploy/docker-compose.yml up -d --build gateway admin
 ADMIN_TOKEN=<from deploy/.env> yarn test:e2e     # through the edge at http://localhost:8080
 ```
 
