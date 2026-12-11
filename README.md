@@ -159,9 +159,24 @@ To try a change quickly, rebuild with the `docker compose ... up -d --build gate
 
 ## Deploy
 
-- Push to `development` to deploy to the dev server, to `uat` for the UAT server, or to `master` for production (`.github/workflows/`). Changes flow `development` → `uat` → `master`.
-- CI runs the tests, pushes `map-api:<sha>` to SWR, then runs `deploy.sh --set api=<sha>` on the node. That changes only the API's version.
-- Rollback, on the node: `sudo /opt/jalat-map/deploy/scripts/deploy.sh --set api=<earlier sha>`.
+Releases are git tags. Merge first, then tag the merged commit and push the tag:
+
+| Tag | Deploys to | The commit must be on |
+|---|---|---|
+| `v1.4.0-dev.1`, `-dev.2`, ... | dev server | `development` |
+| `v1.4.0-rc.1`, `-rc.2`, ... | UAT server | `uat` |
+| `v1.4.0` | production | `master` |
+
+```bash
+git switch development && git pull
+git tag -a v1.4.0-dev.1 -m "v1.4.0-dev.1" && git push origin v1.4.0-dev.1
+```
+
+- Pushing to a branch no longer deploys. Changes still flow `development` → `uat` → `master`; CI refuses a tag in the wrong format or on a commit that isn't on its environment's branch.
+- CI runs lint and unit tests, pushes `map-api:<tag>` (plus `:<sha>` and `:latest`) to SWR, then runs `deploy.sh --set api=<tag>` on the node.
+- Release notes: after the deploy, CI publishes the tag as a GitHub Release (Releases page) with notes grouped from the commit messages (`feat:`, `fix:`, `refactor:` ...) since the previous release of the same kind. `-dev`/`-rc` are pre-releases. Preview before tagging: `scripts/release-notes.sh HEAD <previous tag>`.
+- Redeploy a release: run the environment's workflow from the Actions tab and pick the tag under "Use workflow from".
+- Rollback, on the node: `sudo /opt/jalat-map/deploy/scripts/deploy.sh --set api=<earlier tag>` (`--show` lists the history).
 
 Repository secrets are the same as the platform's: `DEV_*`, `UAT_*` and `PROD_*` (REGISTRY, SWR_ORG_NAME, REGION, ACCESS_KEY_ID, SWR_LOGIN_KEY, HOSTNAME, USERNAME, HUAWEI_PRIVATE_KEY).
 
