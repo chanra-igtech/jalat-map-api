@@ -6,7 +6,7 @@ import { ErrorCode } from '../constants';
 export class AppError extends HttpException {
   constructor(
     status: number,
-    readonly errorCode: ErrorCode,
+    override readonly errorCode: ErrorCode,
     message: string,
     readonly details?: unknown,
     readonly headers?: Record<string, string>

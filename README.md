@@ -16,7 +16,7 @@ Read in this order:
 3. **`docs/operations/api.md` in jalat-map-config.** It covers endpoints, errors, API keys, caching and Swagger in production.
 4. **`docs/address-handling.md` and `docs/routing-limitations.md` there.** They explain what the geocoder and router can and can't do with Cambodian data.
 
-You need Node 20.19+ (22 in CI and the image), yarn 1, and Docker for the end-to-end tests.
+You need Node 24.9+ (24 in CI and the image; `nvm use` reads .nvmrc), yarn 1, and Docker for the end-to-end tests.
 
 ### Code map
 

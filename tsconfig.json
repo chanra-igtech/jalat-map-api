@@ -19,13 +19,12 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "types": ["node", "jest"],
-    "baseUrl": ".",
     "paths": {
-      "@api/*": ["src/api/*"],
-      "@common": ["src/common"],
-      "@entities": ["src/entities"],
-      "@lib/*": ["src/lib/*"],
-      "@repositories": ["src/repositories"]
+      "@api/*": ["./src/api/*"],
+      "@common": ["./src/common"],
+      "@entities": ["./src/entities"],
+      "@lib/*": ["./src/lib/*"],
+      "@repositories": ["./src/repositories"]
     }
   },
   "include": ["src", "test", "e2e"]

@@ -15,7 +15,7 @@ export class BaseRepository<T extends ObjectLiteral> extends Repository<T> {
    * @see https://github.com/typeorm/typeorm/issues/556#issuecomment-317459125
    */
   async $runSQL<R = unknown>(sql: string, params: ObjectLiteral = {}): Promise<R> {
-    const [q, p] = this.manager.connection.driver.escapeQueryWithParameters(sql, params, {});
+    const [q, p] = this.manager.connection.driver.escapeQueryWithParameters(sql, params);
     return this.query(q, p);
   }
 }
