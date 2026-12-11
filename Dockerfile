@@ -2,7 +2,7 @@
 #   gateway: node dist/main.js   (default)
 #   admin:   node dist/main-admin.js
 
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile --network-timeout 600000
@@ -12,12 +12,12 @@ COPY test ./test
 # Unit tests gate the image: no engines or database needed (recorded fixtures).
 RUN yarn test --ci && yarn build
 
-FROM node:22-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile --production --network-timeout 600000 && yarn cache clean
 
-FROM node:22-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules

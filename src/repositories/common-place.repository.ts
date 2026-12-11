@@ -77,7 +77,7 @@ export class CommonPlaceRepository extends BaseRepository<CommonPlaceEntity> {
   async $replaceAll(places: I.CommonPlaceInput[]): Promise<I.ReplaceResult> {
     return this.manager.transaction(async tx => {
       const run = async <R>(sql: string, params: Record<string, unknown>) => {
-        const [q, p] = tx.connection.driver.escapeQueryWithParameters(sql, params, {});
+        const [q, p] = tx.connection.driver.escapeQueryWithParameters(sql, params);
         return (await tx.query(q, p)) as R;
       };
       const ids = places.map(p => p.id);
